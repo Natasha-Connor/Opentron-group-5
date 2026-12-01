@@ -13,7 +13,7 @@ metadata = {
 ###Settings 
 DRY_RUN = False                      # True = no liquid, tips go back in the rack
 
-RESERVOIR = "4ti0131_12_reservoir_21000ult"  # TO BE REPLACED
+RESERVOIR = "4ti0131_12_reservoir_21000ul"  # TO BE REPLACED
 PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul" # TO BE REPLACED
 TIPS_left = "opentrons_96_tiprack_300ul"
 TIPS_right = "opentrons_96_tiprack_20ul" #Check this name
