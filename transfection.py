@@ -26,7 +26,7 @@ CONFIRMED = False      # True only after every [CONFIRM] is checked
 
 # Labware load names [CONFIRM: must match the definitions installed on the robot]
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
-PREP_PLATE = "4ti0136_96_wellplate_2200ul"
+PREP_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
 RECEIVING_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
 # Quick test on a laptop that lacks these custom definitions: temporarily swap in
 #   nest_12_reservoir_15ml / nest_96_wellplate_2ml_deep / corning_96_wellplate_360ul_flat
