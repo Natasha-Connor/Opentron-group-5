@@ -93,7 +93,7 @@ CONDITIONS = [
 
 DYE_RUN = True      # only changes what the load list prints
 
-DEST_PLATE = "corning_96_wellplate_360ul_flat"
+DEST_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
 TUBE_RACK = "opentrons_24_tuberack_eppendorf_1.5ml_safelock_snapcap"
 TIPS_300, TIPS_20 = "opentrons_96_tiprack_300ul", "opentrons_96_tiprack_20ul"
 
@@ -119,7 +119,7 @@ COMPLEX_TUBES = ["C1", "C2", "C3", "C4", "C5", "C6"]  # protocol fills
 # in a vessel the rest of the protocol knows nothing about. tube_z(), draw(),
 # put(), gentle_mix() and deliver() are untouched by this and still assume a
 # Safe-Lock cone, correctly, because they never see the reservoir.
-MEDIUM_RESERVOIR = "nest_12_reservoir_15ml"
+MEDIUM_RESERVOIR = "4ti0131_12_reservoir_21000ul"
 MEDIUM_CHANNELS = ["A1", "A2", "A3"]   # used in order, as needed
 
 # A channel cannot be worked down the way a cone can: the floor is wide, so
