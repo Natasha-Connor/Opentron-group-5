@@ -116,7 +116,7 @@ metadata = {
 # =============================================================================
 
 DRY_RUN = False     # tips returned to the rack, delays skipped
-CONFIRMED = False   # set True once the deck and labware are checked on the robot
+CONFIRMED = TRUE   # set True once the deck and labware are checked on the robot
 
 # One entry per condition. sirna_source is a tube in the 1.5 mL rack, or None
 # for a reagent-only control, which gets medium in place of siRNA so the lipid
