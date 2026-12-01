@@ -41,35 +41,88 @@ answer to them.
     the 12-well geometry if you want to watch it fail, and `submerged` is
     the conservative option, at one tip per well.
 
-Medium sits in a 12-channel reservoir on its own slot; everything else stays
-in the 1.5 mL rack. Medium is the only liquid here measured in millilitres,
-and the only one that is never dispensed into, so it is the only one that can
-live in a differently shaped vessel without the rest of the protocol caring.
-A reservoir channel's wide floor costs about 1.75 mL of unreachable volume
-against 40 uL for a tube, which is the price of being able to prefill a whole
-plate for a dye run.
+THE PIPETTES ARE A P300 8-CHANNEL AND A P20 SINGLE. There is no P300 single
+on this robot, and the 8-channel covers for it by changing nozzle layout
+mid-run.
 
-Pipettes: P300 single and P20 single, both on every robot in the Biofoundry.
-The P300 multi is the third pipette every robot has and only two mount, but
-it cannot aspirate from a tube rack and cannot dispense 3.4 uL, so it has no
-part in this chain. See the note printed at the end of the preflight.
+In its normal eight-nozzle layout an 8-channel cannot work a 1.5 mL tube
+rack: the nozzles sit 9 mm apart, the rack's tubes do not, and the seven that
+are not over the target tube are over the neighbouring caps. But from API
+2.20 an OT-2 multi-channel can be configured to pick up a SINGLE tip, and
+then the seven bare nozzles sit a whole tip-length above the one that is
+working, so it reaches the bottom of a cone like any single-channel pipette.
+`configure_nozzle_layout(style=SINGLE, start="H1")`, H1 being the front
+nozzle.
+
+So the 8-channel does both jobs, in both layouts, switching once:
+
+    ALL      destination plate, a whole column at a time, from the reservoir
+    SINGLE   the tube rack: bulk medium, the master mix, and combining
+
+and the P20 keeps the volumes only it can meter - 1.5 uL of siRNA, 6.7 uL of
+neat reagent, and the 20.4 uL dose, which is below the 8-channel's 20 uL
+floor once it is split between release points.
+
+This is not a convenience. A P20 homogenising a 344 uL master mix in 15.6 uL
+strokes needs upwards of twenty passes through the tip; a 172 uL stroke needs
+four. Every pass is shear on a forming complex, so the one-tip layout is the
+difference between the complex tubes being mixed as the 12-well protocol
+mixed them and being visibly roughed up.
+
+The price is mechanical risk, and it is real: a partial layout flies seven
+empty nozzles beside the working one, the API's crash detection knows nothing
+about tube caps, and tips in a neighbouring column can cling to a bare
+nozzle - which is why tips for the single layout are taken row by row rather
+than down a column. Labware Position Check and a watched dry run before any
+cells go on the deck. The protocol says so at the end of the preflight.
+
+Equal loads, not a full load and a crumb: 2 x 168.7 uL rather than 299.5
+plus 37.9, because the remainder would be metered by a different, less
+accurate part of the pipette's range than the rest of the same transfer.
+
+The reservoir is what makes the eight-nozzle half of this possible at all: a
+12-channel channel runs parallel to a plate column, so all eight nozzles drop
+into one channel and draw together. A tube rack could never have offered
+that, and it is the reason the medium was moved off the rack.
+
+Medium sits in that 12-channel reservoir on its own slot; everything else
+stays in the 1.5 mL rack. Medium is the only liquid here measured in
+millilitres, and the only one that is never dispensed into, so it is the only
+one that can live in a differently shaped vessel without the rest of the
+protocol caring. A reservoir channel's wide floor costs about 1.75 mL of
+unreachable volume against 40 uL for a tube, which is the price of being able
+to prefill a whole plate with an 8-channel.
 
 Volumes are entered in the Opentrons App before the run, not in this file.
 Nobody edits Python to change an experiment.
 
-Dye test: load dye in place of siRNA, buffer everywhere else, switch the
-destination prefill on because there are no cells to supply the medium, and
-run it unchanged. Same movements, same volumes, same timings.
+AN EMPTY WELL IS NOW A STOP, NOT A WARNING. The release height is computed
+from the medium the protocol believes is already in the well, and the robot
+cannot see whether anything is there. So the form asks outright: are there
+cells in the plate? Cells arrive in their own medium, so on a cells run the
+prefill must be off and the medium is theirs. On a dye run there are no cells
+and nothing supplies that medium, so the prefill must be on. Either box
+answered the other way is a configuration error and the preflight says so,
+because the alternative is releasing 3.4 uL four millimetres above a dry
+plastic floor, where it stays on the tip.
 
-Not automated: cell plating, the 16 h medium change, the 24-96 h incubation.
+Dye test: load dye in place of siRNA, buffer everywhere else, say there are
+no cells so the prefill comes on, and run it unchanged. Same movements, same
+volumes, same timings.
+
+Not automated: cell plating, the 24-96 h incubation. The 16 h medium change
+is the other job this 8-channel should have, and it wants a protocol of its
+own rather than a branch of this one - see the note at the end of the
+preflight.
 """
 
 import math
 from opentrons import protocol_api, types
+from opentrons.protocol_api import SINGLE, ALL
 
 metadata = {
-    "apiLevel": "2.19",
-    "protocolName": "Transfection complex prep and delivery (96-well)",
+    "apiLevel": "2.20",
+    "protocolName": "Transfection complex prep and delivery (96-well, P300 multi + P20)",
     "author": "Team X, MRes SSB 2026",
 }
 
@@ -101,8 +154,20 @@ SLOT_DEST, SLOT_TUBES, SLOT_RESERVOIR = 1, 4, 5
 SLOTS_300 = [2]     # add a slot number here if the preflight asks for more
 SLOTS_20 = [3]
 
-P300, P300_MOUNT = "p300_single_gen2", "left"
+# The two pipettes actually on this robot. MULTI is an 8-channel: it may only
+# ever be sent to the destination plate or the reservoir, never to the tube
+# rack. P20 does every tube operation at every volume.
+MULTI, MULTI_MOUNT = "p300_multi_gen2", "left"
 P20, P20_MOUNT = "p20_single_gen2", "right"
+MULTI_NOZZLES = 8
+
+# The 8-channel runs in two nozzle layouts and switches between them once.
+# ALL (eight tips) for the destination plate, column at a time. SINGLE (one
+# tip) for the tube rack, where it stands in for the P300 single this robot
+# does not have: with seven nozzles bare, they sit a tip-length above the one
+# that is working, so the tip reaches the bottom of a 1.5 mL cone.
+# start="H1" is the front nozzle, per the Opentrons partial-tip-pickup docs.
+MULTI_SINGLE_START = "H1"
 
 # Everything that has to be a discrete small volume stays in the 24-tube
 # 1.5 mL rack. A Safe-Lock cone is narrow where it matters: a 150 uL complex
@@ -111,7 +176,7 @@ P20, P20_MOUNT = "p20_single_gen2", "right"
 REAGENT_TUBE = "D1"                                   # neat reagent, you load
 REAGENT_MIX_TUBE = "D2"                               # protocol fills
 COMPLEX_TUBES = ["C1", "C2", "C3", "C4", "C5", "C6"]  # protocol fills
-# A1-A6 are now free: the medium has moved off the rack, to the reservoir.
+# A1-A6 are free: the medium has moved off the rack, to the reservoir.
 
 # Medium, and nothing else, in a 12-channel reservoir on its own slot. Medium
 # is the one liquid here measured in millilitres, and the only one that is
@@ -119,6 +184,9 @@ COMPLEX_TUBES = ["C1", "C2", "C3", "C4", "C5", "C6"]  # protocol fills
 # in a vessel the rest of the protocol knows nothing about. tube_z(), draw(),
 # put(), gentle_mix() and deliver() are untouched by this and still assume a
 # Safe-Lock cone, correctly, because they never see the reservoir.
+#
+# It is also the only vessel on this deck an 8-channel can draw from, which is
+# what makes the plate prefill a three-aspiration job instead of a 32-well one.
 MEDIUM_RESERVOIR = "nest_12_reservoir_15ml"
 MEDIUM_CHANNELS = ["A1", "A2", "A3"]   # used in order, as needed
 
@@ -134,13 +202,20 @@ RESERVOIR_FILL_MAX = 14000.0  # uL working fill of a 15 mL channel
 EXCESS = 1.10        # spare master mix so the last well is not short
 TUBE_DEAD = 15.0     # uL no pipette gets back out of a 1.5 mL tube
 TUBE_MAX = 1500.0
-TUBE_FILL_MAX = 1200.0   # leave a 1.5 mL tube some headroom
 
 # Fixed handling. The reagent is a cationic lipid: a surfactant that wets the
 # tip wall, foams when pushed hard, and leaves a film. These are deliberately
 # gentler than the settings used for a dye dilution series.
 SLOW, GENTLE = 0.4, 0.3
 MIX_REPS = 3
+# Mixing with a P20 instead of a P300 single is not only slower, it is rougher:
+# the only way to turn over a 344 uL tube in 19.5 uL strokes is to pass the
+# liquid through the tip orifice many more times. That is fine for the diluted
+# reagent, which is mixed BEFORE any complex exists, and it is not fine for a
+# complex tube, where every pass is shear. So the two are given different
+# budgets, and the complex budget is deliberately short of full homogeneity.
+MIX_PASSES_MIX, MIX_REPS_MAX_MIX = 2.0, 25      # reagent master mix, pre-complex
+MIX_PASSES_CPLX, MIX_REPS_MAX_CPLX = 1.5, 12    # complexes, shear-limited
 TOUCH_SPEED = 20     # mm/s; the 60 default flicks liquid off the tip
 
 # 1.5 mL Safe-Lock geometry, for aiming the tip just under the surface. The
@@ -157,7 +232,7 @@ WALL_CLEARANCE = 1.5      # mm the tip sits above the medium, for `wall`
 TIP_RADIUS, WALL_GAP = 0.75, 0.4   # mm, so the tip clears the well wall
 
 P20_MIN, P20_MAX = 1.0, 20.0
-P300_MIN, P300_MAX = 20.0, 300.0
+MULTI_MIN, MULTI_MAX = 20.0, 300.0   # per channel
 
 
 def add_parameters(parameters):
@@ -185,9 +260,14 @@ def add_parameters(parameters):
         description="How many destination wells each condition fills",
         default=6, minimum=1, maximum=24)
     parameters.add_int(
-        variable_name="well_medium_ul", display_name="Medium already in well (uL)",
+        variable_name="well_medium_ul", display_name="Medium in well (uL)",
         description="Medium on the cells when the complex arrives; sets the release height",
         default=100, minimum=20, maximum=300, unit="uL")
+    parameters.add_bool(
+        variable_name="cells_present", display_name="Cells already in the plate",
+        description="True for a real transfection (cells bring their own medium). "
+                    "False for a dye run, which turns the 8-channel prefill on.",
+        default=True)
     parameters.add_int(
         variable_name="stand_min", display_name="Reagent stand time (min)",
         description="How long the diluted reagent stands before combining",
@@ -217,10 +297,6 @@ def add_parameters(parameters):
             {"display_name": "One tip per well", "value": "per_well"},
         ],
         default="per_condition")
-    parameters.add_bool(
-        variable_name="prefill_dest", display_name="Dye test: prefill the plate",
-        description="Dye test only: fill each well with the medium volume above, since no cells",
-        default=False)
 
 
 def run(protocol: protocol_api.ProtocolContext):
@@ -234,6 +310,11 @@ def run(protocol: protocol_api.ProtocolContext):
     # Submerged means the tip is in the cells' medium, so it can never go back
     # to a shared tube. The policy is forced rather than left to be forgotten.
     tip_each_well = (p.tip_policy == "per_well") or (mode == "submerged")
+
+    # Cells bring their own medium; an empty plate has to be given some, and
+    # only the 8-channel does that at a sensible speed. One answer, not two
+    # boxes that can contradict each other.
+    prefill = not p.cells_present
 
     # ---- Volumes, all derived from the form. No number is hard-coded. -------
     arm_sirna_per_well = p.sirna_ul + p.medium_ul
@@ -264,7 +345,37 @@ def run(protocol: protocol_api.ProtocolContext):
 
     n_with_sirna = sum(1 for c in CONDITIONS if c["sirna_source"])
     wells_needed = n_cond * reps
-    prefill_total = (p.well_medium_ul * wells_needed * 1.05) if p.prefill_dest else 0.0
+
+    # ---- Deck ---------------------------------------------------------------
+    dest = protocol.load_labware(DEST_PLATE, SLOT_DEST)
+    tubes = protocol.load_labware(TUBE_RACK, SLOT_TUBES)
+    reservoir = protocol.load_labware(MEDIUM_RESERVOIR, SLOT_RESERVOIR)
+    racks300 = [protocol.load_labware(TIPS_300, s) for s in SLOTS_300]
+    racks20 = [protocol.load_labware(TIPS_20, s) for s in SLOTS_20]
+    multi = protocol.load_instrument(MULTI, MULTI_MOUNT, tip_racks=racks300)
+    p20 = protocol.load_instrument(P20, P20_MOUNT, tip_racks=racks20)
+
+    cond_names = COMPLEX_TUBES[:n_cond]
+
+    # ---- Plate map ----------------------------------------------------------
+    cols_each = int(math.ceil(reps / 8.0))
+    cols_used = list(range(n_cond * cols_each))
+
+    def wells_for(i):
+        """One condition to one column, or to consecutive columns if it needs
+        more than eight wells. Replicates then run down a column, which is how
+        a plate reader and a multichannel both want to see them."""
+        out = []
+        for c in range(i * cols_each, (i + 1) * cols_each):
+            out.extend(dest.columns()[c])
+        return out[:reps]
+
+    # The 8-channel fills a whole column or nothing: eight wells, even where
+    # the condition only uses six. The spare two are prefilled and never
+    # transfected, which costs medium on a dye run and nothing else.
+    prefill_wells = len(cols_used) * MULTI_NOZZLES if prefill else 0
+    prefill_total = p.well_medium_ul * prefill_wells * 1.05 if prefill else 0.0
+
     total_medium = round(
         medium_in_sirna_arm * n_with_sirna          # arms that carry siRNA
         + sirna_arm_total * (n_cond - n_with_sirna)  # controls, medium instead
@@ -276,17 +387,6 @@ def run(protocol: protocol_api.ProtocolContext):
 
     sirna_load = roundup(sirna_draw + TUBE_DEAD, 5)
     reagent_load = roundup(reagent_neat + TUBE_DEAD, 5)
-
-    # ---- Deck ---------------------------------------------------------------
-    dest = protocol.load_labware(DEST_PLATE, SLOT_DEST)
-    tubes = protocol.load_labware(TUBE_RACK, SLOT_TUBES)
-    reservoir = protocol.load_labware(MEDIUM_RESERVOIR, SLOT_RESERVOIR)
-    racks300 = [protocol.load_labware(TIPS_300, s) for s in SLOTS_300]
-    racks20 = [protocol.load_labware(TIPS_20, s) for s in SLOTS_20]
-    p300 = protocol.load_instrument(P300, P300_MOUNT, tip_racks=racks300)
-    p20 = protocol.load_instrument(P20, P20_MOUNT, tip_racks=racks20)
-
-    cond_names = COMPLEX_TUBES[:n_cond]
 
     # How many channels, and how much to pour into each. Stated rather than
     # guessed, so the tip can be aimed from the first aspiration. The footprint
@@ -301,8 +401,8 @@ def run(protocol: protocol_api.ProtocolContext):
     n_medium = max(1, int(math.ceil(total_medium * 1.15
                                     / max(1.0, per_channel_usable))))
     medium_used = MEDIUM_CHANNELS[:n_medium]
-    medium_load = min(RESERVOIR_FILL_MAX,
-                      roundup(total_medium * 1.15 / max(1, n_medium) + res_dead, 500))
+    medium_wanted = roundup(total_medium * 1.15 / max(1, n_medium) + res_dead, 500)
+    medium_load = min(RESERVOIR_FILL_MAX, medium_wanted)
 
     # What the protocol believes is in each 1.5 mL tube, in uL.
     level = {t: 0.0 for t in COMPLEX_TUBES + [REAGENT_MIX_TUBE]}
@@ -333,51 +433,89 @@ def run(protocol: protocol_api.ProtocolContext):
     sub_z = max(MIN_Z, surface_before * 0.4)
     touch_z = min(well_depth - 1.0, surface_after + WALL_CLEARANCE)
 
-    cols_each = int(math.ceil(reps / 8.0))
+    # ---- Load splitting -----------------------------------------------------
+    def split_equal(volume, cap):
+        """Equal loads, not a full load and a crumb. A 337 uL transfer becomes
+        18 x 18.7 uL rather than 16 x 20 plus 17.4, because the remainder would
+        be metered by a different part of the pipette's range than the rest of
+        the same transfer."""
+        if volume <= 0:
+            return []
+        n = max(1, int(math.ceil(volume / cap)))
+        return [volume / n] * n
 
-    def wells_for(i):
-        """One condition to one column, or to consecutive columns if it needs
-        more than eight wells. Replicates then run down a column, which is how
-        a plate reader and a multichannel both want to see them."""
-        out = []
-        for c in range(i * cols_each, (i + 1) * cols_each):
-            out.extend(dest.columns()[c])
-        return out[:reps]
+    P20_CAP = P20_MAX - 0.5
+
+    def predict_strokes(tube_volume, pre_complex, cap=None):
+        """Strokes and stroke size for mixing a tube of this volume. The count
+        follows from how much liquid has to move, so the same formula gives 3
+        or 4 strokes with a 300 uL stroke and a dozen with a 19.5 uL one - the
+        pipette's reach decides, not a constant. Used by the preflight to
+        report the cost and by gentle_mix() to pay it, so the number printed
+        is the number performed."""
+        cap = MULTI_MAX - 0.5 if cap is None else cap
+        volume = min(tube_volume * 0.5, cap * 0.8)
+        if volume < 1.0:
+            return 0, 0.0
+        passes, cap = ((MIX_PASSES_MIX, MIX_REPS_MAX_MIX) if pre_complex
+                       else (MIX_PASSES_CPLX, MIX_REPS_MAX_CPLX))
+        return (min(cap, max(MIX_REPS,
+                             int(math.ceil(passes * tube_volume / volume)))),
+                volume)
 
     # ---- Tip accounting -----------------------------------------------------
-    def is20(volume):
-        return volume <= P20_MAX
-
     per_drop = dose_per_well / p.drops_per_well
     deliver_tips = n_cond * (reps if tip_each_well else 1)
 
-    # Delivery is the one place the volume per action is fixed by the dose
-    # rather than by what suits a pipette, so the choice gets its own rule.
-    # The P300 is at its 20 uL floor and its least accurate there, so the P20
-    # keeps the job up to twice its capacity, releasing a point in two equal
-    # goes rather than handing a 20 uL dispense to a 300 uL pipette.
-    delivery_is_20 = per_drop <= P20_MAX * 2
-
-    # How the dose will be split between aspirations, and whether the smallest
-    # of them is something the delivery pipette can actually measure.
-    deliv_max, deliv_min = ((P20_MAX, P20_MIN) if delivery_is_20
-                            else (P300_MAX, P300_MIN))
-    deliv_loads = max(1, int(math.ceil(dose_per_well / (deliv_max - 0.5))))
+    # Delivery has to be the P20's: it is the only pipette that can meter a
+    # 20.4 uL dose, and the 8-channel cannot reach the complex tubes anyway.
+    # The preflight refuses the run rather than silently using the wrong one.
+    delivery_fits_p20 = dose_per_well <= P20_CAP * math.ceil(dose_per_well / P20_CAP)
+    deliv_loads = max(1, int(math.ceil(dose_per_well / P20_CAP)))
     deliv_load_v = dose_per_well / deliv_loads
-    charges = [
-        (is20(min(p.well_medium_ul, P300_MAX)), 1 if p.prefill_dest else 0),
-        (False, 1), (True, 1),                       # medium phase, one each
-        (is20(sirna_draw), n_with_sirna),            # siRNA
-        (is20(reagent_neat), 1),                     # neat reagent
-        (is20(reagent_mix_total * 0.5), 1),          # mixing the master mix
-        (is20(min(reagent_arm_total, P300_MAX)), n_cond),   # combining
-        (delivery_is_20, deliver_tips),              # delivery
-    ]
-    tips20_needed = sum(n for small, n in charges if small)
-    tips300_needed = sum(n for small, n in charges if not small)
+
+    # Who does what follows from the volume, so the tip count does too. One
+    # tip serves the whole medium phase whichever pipette wins it: it
+    # dispenses from above and touches nothing. Everything else is one tip per
+    # thing it must not cross-contaminate.
+    def is20(v):
+        return v <= P20_MAX
+
+    MULTI_CAP = MULTI_MAX - 0.5
+    medium_vols = ([medium_in_sirna_arm] * n_with_sirna
+                   + [sirna_arm_total] * (n_cond - n_with_sirna)
+                   + [medium_in_reagent_mix])
+    medium_needs_p20 = any(is20(v) for v in medium_vols)
+    medium_needs_multi = any(not is20(v) for v in medium_vols)
+    mix_on_p20 = is20(reagent_mix_total)
+    combine_on_p20 = is20(reagent_arm_total)
+
+    tips20_needed = ((1 if medium_needs_p20 else 0)
+                     + n_with_sirna                       # siRNA
+                     + 1                                  # neat reagent
+                     + (1 if mix_on_p20 else 0)           # master mix
+                     + (n_cond if combine_on_p20 else 0)  # combining
+                     + deliver_tips)                      # delivery
+
+    # The 8-channel takes eight tips per pickup in ALL and one in SINGLE.
+    multi_pickups = 1 if (prefill and cols_used) else 0
+    tips300_needed = (multi_pickups * MULTI_NOZZLES
+                      + (1 if medium_needs_multi else 0)
+                      + (0 if mix_on_p20 else 1)
+                      + (0 if combine_on_p20 else n_cond))
+
+    # Loads a transfer costs on each pipette, for the note that compares them.
+    multi_loads = sum(len(split_equal(v, MULTI_CAP))
+                      for v in medium_vols if not is20(v))
+    would_be_p20 = sum(len(split_equal(v, P20_CAP))
+                       for v in medium_vols if not is20(v))
+    smallest_multi_load = min(
+        [v / len(split_equal(v, MULTI_CAP))
+         for v in medium_vols + [reagent_arm_total] if not is20(v)]
+        or [MULTI_MIN])
 
     # ---- Preflight. Fail now, not halfway through a plate of cells. ---------
-    # The medium is a separate labware now, so it cannot clash with a rack
+    # The medium is a separate labware, so it cannot clash with a rack
     # position and is not part of this check.
     positions = ([REAGENT_TUBE, REAGENT_MIX_TUBE] + cond_names
                  + [c["sirna_source"] for c in CONDITIONS if c["sirna_source"]])
@@ -428,10 +566,41 @@ def run(protocol: protocol_api.ProtocolContext):
         (p.well_medium_ul + dose_per_well <= well_max,
          "%.0f uL already in the well plus a %.0f uL dose is over the %.0f uL well."
          % (p.well_medium_ul, dose_per_well, well_max)),
-        (medium_load <= RESERVOIR_FILL_MAX,
+
+        # ---- The pipettes this robot actually has --------------------------
+        (deliv_load_v >= P20_MIN and delivery_fits_p20,
+         "A %.1f uL dose comes out as %d P20 load(s) of %.2f uL. The P20 is the only "
+         "pipette here that can deliver, and this is outside its range: there is no "
+         "P300 single to fall back on."
+         % (dose_per_well, deliv_loads, deliv_load_v)),
+        (smallest_multi_load >= MULTI_MIN,
+         "The 8-channel's single nozzle would have to meter %.1f uL, under its "
+         "%.0f uL floor. Those transfers belong on the P20: raise the medium per "
+         "arm, or lower MULTI_MAX so the split sends them elsewhere."
+         % (smallest_multi_load, MULTI_MIN)),
+        (not prefill or MULTI_MIN <= p.well_medium_ul <= MULTI_MAX,
+         "The 8-channel prefills at %d uL a well, outside its %.0f-%.0f uL per-channel "
+         "range. Change the medium volume, or prefill by hand."
+         % (p.well_medium_ul, MULTI_MIN, MULTI_MAX)),
+        (not prefill or medium_load - res_dead
+         >= p.well_medium_ul * MULTI_NOZZLES,
+         "One 8-channel aspiration takes %d uL from a channel, but only %.0f uL sits "
+         "above the %.0f uL floor. Pour more per channel."
+         % (p.well_medium_ul * MULTI_NOZZLES, medium_load - res_dead, res_dead)),
+
+        # ---- An empty well is a stop, not a warning ------------------------
+        (p.cells_present or prefill,
+         "No cells and no prefill: the plate would be dry, and a %.1f uL portion "
+         "released %.2f mm above a dry floor stays on the tip. This cannot happen."
+         % (per_drop, wall_z)),
+        (not (p.cells_present and prefill),
+         "Cells are in the plate and the prefill is on: that would put %d uL on top "
+         "of the medium the cells arrived in." % p.well_medium_ul),
+
+        (medium_wanted <= RESERVOIR_FILL_MAX,
          "Each channel would need %.2f mL, over the %.1f mL working fill. Add "
          "positions to MEDIUM_CHANNELS."
-         % (medium_load / 1000.0, RESERVOIR_FILL_MAX / 1000.0)),
+         % (medium_wanted / 1000.0, RESERVOIR_FILL_MAX / 1000.0)),
         (medium_load / res_area <= res_well.depth - 1.0,
          "%.2f mL stands %.1f mm deep in a channel only %.1f mm tall."
          % (medium_load / 1000.0, medium_load / res_area, res_well.depth)),
@@ -439,8 +608,8 @@ def run(protocol: protocol_api.ProtocolContext):
          "Need %d P20 tips, %d rack(s) loaded. Add a slot to SLOTS_20."
          % (tips20_needed, len(racks20))),
         (tips300_needed <= 96 * len(racks300),
-         "Need %d P300 tips, %d rack(s) loaded. Add a slot to SLOTS_300."
-         % (tips300_needed, len(racks300))),
+         "Need %d P300 tips (%d x 8 nozzles), %d rack(s) loaded. Add a slot to "
+         "SLOTS_300." % (tips300_needed, multi_pickups, len(racks300))),
         (wall_r > 0.5,
          "A %.2f mm tip does not fit a well of radius %.2f mm with any clearance."
          % (TIP_RADIUS, well_r)),
@@ -455,22 +624,50 @@ def run(protocol: protocol_api.ProtocolContext):
          "%d release points split a %.1f uL dose into %.2f uL each, which no "
          "pipette here can meter. Use fewer points."
          % (p.drops_per_well, dose_per_well, per_drop)),
-        (deliv_load_v >= deliv_min,
-         "A %.1f uL dose comes out as %d draw(s) of %.2f uL, under the %.1f uL "
-         "floor of the pipette delivering it."
-         % (dose_per_well, deliv_loads, deliv_load_v, deliv_min)),
     ]:
         if not ok:
             problems.append(msg)
 
     # Things worth knowing that are not reasons to stop.
     notes.append(
+        "Pipettes are a P300 8-channel and a P20 single - no P300 single. The "
+        "8-channel covers for it by running in a one-tip layout (start=%s) for the "
+        "tube rack, where seven bare nozzles sit a tip-length above the one that is "
+        "working, so it still reaches the bottom of a cone. That needs API 2.20, "
+        "which this protocol declares. Bulk medium therefore costs %d load(s) "
+        "instead of the %d the P20 would have needed."
+        % (MULTI_SINGLE_START, multi_loads, would_be_p20))
+    notes.append(
+        "CHECK THE SINGLE-NOZZLE LAYOUT ON THE ROBOT BEFORE A CELLS RUN. Run Labware "
+        "Position Check, then watch a dry run over the tube rack: in a partial "
+        "layout the gantry is carrying seven empty nozzles beside the working one, "
+        "the API's own crash detection does not know about tube caps, and tips in "
+        "neighbouring columns can cling to a bare nozzle. Tips are taken row by row "
+        "rather than down a column for that reason. If the robot's software is older "
+        "than 8.6, the run will not analyse at all.")
+    notes.append(
         "Medium is in the reservoir: you pour %.2f mL into %d channel(s), the run "
         "draws %.2f mL, and %.2f mL per channel is unreachable because the floor "
         "is wide and the tip cannot be aimed under a surface thinner than %.1f mm. "
-        "In 1.5 mL tubes the same medium stranded about 40 uL a tube."
+        "In 1.5 mL tubes the same medium stranded about 40 uL a tube - but a tube "
+        "rack is also the one vessel the 8-channel could never have drawn from."
         % (medium_load / 1000.0, n_medium, total_medium / 1000.0,
            res_dead / 1000.0, RESERVOIR_MIN_DEPTH))
+    mix_n, mix_v = predict_strokes(reagent_mix_total, True,
+                                   P20_CAP if mix_on_p20 else MULTI_CAP)
+    cplx_n, cplx_v = predict_strokes(cond_target, False,
+                                     P20_CAP if combine_on_p20 else MULTI_CAP)
+    cplx_passes = (cplx_n * cplx_v / cond_target) if cond_target else 0.0
+    notes.append(
+        "Mixing: the %.0f uL master mix gets %d stroke(s) of %.0f uL, the %.0f uL "
+        "complex tubes %d of %.0f uL - %.1f tube volumes turned over, against the "
+        "1.5 the 12-well protocol achieved. The stroke count is set by how much "
+        "liquid has to move, so it falls out of the pipette's reach rather than "
+        "being a constant. This is the step the one-tip layout rescues: on the P20 "
+        "alone the same tubes needed a dozen or more passes through a 15.6 uL "
+        "orifice, and every extra pass is shear on a forming complex."
+        % (reagent_mix_total, mix_n, mix_v, cond_target, cplx_n, cplx_v,
+           cplx_passes))
     if n_with_sirna and P20_MIN <= sirna_draw < 2.0:
         notes.append(
             "siRNA draw is %.1f uL. The P20 will do it, but near its floor it is "
@@ -494,20 +691,25 @@ def run(protocol: protocol_api.ProtocolContext):
         notes.append(
             "`submerged` puts the tip in the cells' medium, so tip policy is "
             "forced to one per well: %d tips." % (n_cond * reps))
-    if p.prefill_dest:
+    if prefill:
         notes.append(
-            "Prefill is on: the plate is filled with %d uL a well from the "
-            "reservoir, which is what the reservoir is for - %.2f mL is more than "
-            "a rack of 1.5 mL tubes could have supplied. That is for a dye run. "
-            "On cells it must be off."
-            % (p.well_medium_ul, prefill_total / 1000.0))
-    elif p.well_medium_ul and mode != "above_rim":
+            "No cells, so the 8-channel prefills the plate: %d uL into each of %d "
+            "well(s) across %d column(s), %.2f mL in total, as %d aspiration(s) "
+            "instead of %d single-channel ones. %d of those wells are never "
+            "transfected - a column is eight wells and each condition uses %d - "
+            "which is %.2f mL of buffer and nothing else."
+            % (p.well_medium_ul, prefill_wells, len(cols_used),
+               prefill_total / 1000.0, len(cols_used), prefill_wells,
+               prefill_wells - wells_needed, reps,
+               p.well_medium_ul * (prefill_wells - wells_needed) / 1000.0))
+    else:
         notes.append(
-            "Release height assumes %d uL already in each well. On an empty plate "
-            "the liquid is let go %.1f mm above a dry bottom and will run down the "
-            "wall." % (p.well_medium_ul, wall_z))
-    if delivery_is_20 and deliv_loads > 1:
-        trimmed = round(p.medium_ul - (dose_per_well - (P20_MAX - 0.5)) / 2.0 - 0.05, 1)
+            "Cells are in the plate, so nothing is prefilled and the 8-channel is "
+            "idle for the whole run. The release height assumes the %d uL the cells "
+            "arrived in: %.2f mm up the well. Confirm that is what is on them."
+            % (p.well_medium_ul, wall_z))
+    if deliv_loads > 1:
+        trimmed = round(p.medium_ul - (dose_per_well - P20_CAP) / 2.0 - 0.05, 1)
         notes.append(
             "The %.1f uL dose is over what one P20 load carries, so every well "
             "costs %d aspirations. Medium at %.1f uL an arm would bring the dose "
@@ -524,49 +726,75 @@ def run(protocol: protocol_api.ProtocolContext):
     say("=" * 70)
     say("96-WELL TRANSFECTION  |  %d conditions x %d wells = %d wells, %.1f uL each"
         % (n_cond, reps, wells_needed, dose_per_well))
+    say("PIPETTES: %s on %s (ALL for the plate, SINGLE start=%s for the rack), "
+        "%s on %s" % (MULTI, MULTI_MOUNT, MULTI_SINGLE_START, P20, P20_MOUNT))
     say("-" * 70)
+    # Every position is printed with its slot. Three different labware on this
+    # deck have a well called A1 - the rack (empty), the reservoir (the medium)
+    # and the plate (a replicate well) - and a bare "A1" in a load list is how
+    # the medium ends up in the wrong vessel.
     say("LOAD, 1.5 mL rack in slot %d:" % SLOT_TUBES)
-    say("  %-4s %s" % (REAGENT_TUBE, "neat transfection reagent, %.0f uL (uses %.1f)"
+    say("  %-8s %s" % ("S%d:%s" % (SLOT_TUBES, REAGENT_TUBE),
+                       "neat transfection reagent, %.0f uL (uses %.1f)"
                        % (reagent_load, reagent_neat)))
     for c in CONDITIONS:
         if c["sirna_source"]:
             what = c["name"] if not DYE_RUN else "%s  [dye run: %s]" % (c["name"], c["dye"])
             dil = "" if p.sirna_dilution == 1 else " as a 1:%d working dilution" % p.sirna_dilution
-            say("  %-4s %s%s, %.0f uL (uses %.1f)"
-                % (c["sirna_source"], what, dil, sirna_load, sirna_draw))
-    say("  LEAVE EMPTY: %s" % ", ".join([REAGENT_MIX_TUBE] + cond_names
-                                        + ["A1-A6 (medium has moved)"]))
+            say("  %-8s %s%s, %.0f uL (uses %.1f)"
+                % ("S%d:%s" % (SLOT_TUBES, c["sirna_source"]),
+                   what, dil, sirna_load, sirna_draw))
+    say("  LEAVE EMPTY: %s"
+        % ", ".join(["S%d:%s" % (SLOT_TUBES, t)
+                     for t in [REAGENT_MIX_TUBE] + cond_names]
+                    + ["S%d:A1-A6 (NOT the medium - that is the reservoir in "
+                       "slot %d)" % (SLOT_TUBES, SLOT_RESERVOIR)]))
     say("-" * 70)
     say("LOAD, %s in slot %d - MEDIUM ONLY:" % (MEDIUM_RESERVOIR, SLOT_RESERVOIR))
+    # Channels are drained in order, so the first takes everything it can hold
+    # before the next is touched. Printing total/n would be an average of
+    # something that never happens.
+    remaining = total_medium
     for ch in medium_used:
-        say("  %-4s %s, %.0f uL  (run draws %.0f; %.0f uL unreachable)"
-            % (ch, "Opti-MEM" if not DYE_RUN else "buffer", medium_load,
-               total_medium / n_medium, res_dead))
+        from_this = min(remaining, medium_load - res_dead)
+        say("  %-8s %s, %.0f uL  (run draws %.0f; %.0f uL unreachable)"
+            % ("S%d:%s" % (SLOT_RESERVOIR, ch),
+               "Opti-MEM" if not DYE_RUN else "buffer", medium_load,
+               from_this, res_dead))
+        remaining -= from_this
     if len(MEDIUM_CHANNELS) > n_medium:
-        say("  LEAVE EMPTY: %s" % ", ".join(MEDIUM_CHANNELS[n_medium:]))
+        say("  LEAVE EMPTY: %s"
+            % ", ".join("S%d:%s" % (SLOT_RESERVOIR, ch)
+                        for ch in MEDIUM_CHANNELS[n_medium:]))
     say("-" * 70)
-    say("PLATE, slot %d:" % SLOT_DEST)
+    say("PLATE, slot %d: %s"
+        % (SLOT_DEST, "EMPTY - the 8-channel prefills it" if prefill
+           else "cells in %d uL of medium, already plated" % p.well_medium_ul))
     for i, c in enumerate(CONDITIONS):
         ws = wells_for(i)
-        say("  %-15s -> %s" % (c["name"], ", ".join(w.well_name for w in ws)))
+        say("  %-15s -> %s" % (c["name"],
+                                ", ".join("S%d:%s" % (SLOT_DEST, w.well_name)
+                                          for w in ws)))
     say("-" * 70)
     say("Per condition: siRNA arm %.1f uL (%.1f siRNA + %.1f medium), reagent arm %.1f uL"
         % (sirna_arm_total, sirna_draw, medium_in_sirna_arm, reagent_arm_total))
     say("Reagent master mix %.1f uL = %.1f neat + %.1f medium, shared by all %d"
         % (reagent_mix_total, reagent_neat, medium_in_reagent_mix, n_cond))
     say("Medium total %.0f uL%s, from %d reservoir channel(s)"
-        % (total_medium, " (incl. plate prefill)" if p.prefill_dest else "", n_medium))
-    say("Delivery `%s`: %d point(s) of %.1f uL, %s. Tips: %d P20, %d P300."
+        % (total_medium, " (incl. 8-channel plate prefill)" if prefill else "", n_medium))
+    say("Delivery `%s`: %d point(s) of %.1f uL by P20, %s. Tips: %d P20, %d P300 "
+        "(%d x 8 for the plate, the rest one at a time)."
         % (mode, p.drops_per_well, per_drop,
            "%.2f mm up the well, %.2f mm off centre" % (wall_z, wall_r) if mode == "wall"
            else ("%.1f mm over the rim, %.2f mm off centre" % (ABOVE_RIM_Z, rim_r)
                  if mode == "above_rim" else "%.2f mm up the well, in the medium" % sub_z),
-           tips20_needed, tips300_needed))
+           tips20_needed, tips300_needed, multi_pickups))
     for n in notes:
         say("NOTE: %s" % n)
-    say("NOTE: the P300 multi cannot reach a tube rack and cannot meter %.1f uL, so "
-        "the two single channels do the whole run. Column-wise delivery would need "
-        "the complexes in a plate or trough first." % per_drop)
+    say("NOTE: the 8-channel's other job is the 16 h medium change - 96 wells, "
+        "aspirate and replace, from this same reservoir. That is a protocol of its "
+        "own that runs before this one, not a branch of it, and it is the one place "
+        "an 8-channel earns its mount on cells rather than on a dye run.")
     if DRY_RUN:
         say("DRY RUN: tips returned, delays skipped")
     say("=" * 70)
@@ -598,10 +826,41 @@ def run(protocol: protocol_api.ProtocolContext):
             say("Waiting %d min: %s" % (minutes, why))
             protocol.delay(minutes=minutes)
 
+    # Tips for the single-nozzle layout, taken row by row rather than down a
+    # column. The docs warn that during single-tip pickup tips in adjacent
+    # columns can cling to the bare nozzles, and row-by-row is the documented
+    # way round it.
+    single_tips = [w for rack in racks300 for row in zip(*rack.columns())
+                   for w in row]
+    tip_cursor = {"i": 0}
+
+    def next_single_tip():
+        i = tip_cursor["i"]
+        if i >= len(single_tips):
+            raise RuntimeError(
+                "Out of P300 tips for the single-nozzle layout. Add a slot to "
+                "SLOTS_300.")
+        tip_cursor["i"] = i + 1
+        return single_tips[i]
+
+    def multi_as_single():
+        """Turn the 8-channel into a one-tip pipette. Reconfiguring resets the
+        instrument's tip racks, so they are handed back every time."""
+        multi.configure_nozzle_layout(style=SINGLE, start=MULTI_SINGLE_START,
+                                      tip_racks=racks300)
+
+    def multi_as_eight():
+        multi.configure_nozzle_layout(style=ALL, tip_racks=racks300)
+
     def pipette_for(volume):
-        """20 uL sits at the P300's floor, its least accurate point, and at the
-        P20's ceiling, its most accurate. Choose per volume, not per phase."""
-        return p20 if volume <= P20_MAX else p300
+        """20 uL sits at the 8-channel's floor, its least accurate point, and
+        at the P20's ceiling, its most accurate. Choose per volume, not per
+        phase. Above 20 uL this hands back the 8-channel in its one-tip
+        layout, which is the only way anything larger reaches a tube."""
+        return p20 if volume <= P20_MAX else multi
+
+    def tube_tip(pip):
+        pip.pick_up_tip() if pip is p20 else pip.pick_up_tip(next_single_tip())
 
     def tube_z(ul):
         """Where to aim, given what we believe the tube will hold at that
@@ -616,6 +875,7 @@ def run(protocol: protocol_api.ProtocolContext):
         return max(MIN_Z, surface - SUBMERGE)
 
     def draw(pip, name, volume, rate=SLOW):
+        """Out of a 1.5 mL tube. P20 only - the 8-channel cannot be sent here."""
         after = level[name] - volume
         if after < -0.05:
             raise RuntimeError("Tube %s: asked for %.1f uL, %.1f uL believed left."
@@ -633,38 +893,57 @@ def run(protocol: protocol_api.ProtocolContext):
     def res_z(ul):
         """The reservoir's own height model, and the only one in the file that
         is not a Safe-Lock cone: a flat floor, so the surface is volume over
-        area. Used by medium_into and nothing else."""
+        area. Used by the medium transfers and nothing else."""
         if ul <= 0:
             return MIN_Z
         return max(MIN_Z, ul / res_area - SUBMERGE)
 
-    def medium_into(target, volume, into_tube=None):
-        """Dispensed from above, so the tip never touches the destination.
-        That is what lets one tip serve every medium transfer in the run.
-        Aspirates from the reservoir, so it keeps its own level book and its
-        own height model rather than going through draw()."""
-        left = volume
-        while left > 0.1:
-            pip = pipette_for(left)
-            ensure_tip(pip)
-            # In channel order, each drained to its floor before the next is
-            # touched, so which channel empties when is predictable.
-            ch = next((c for c in medium_used
-                       if res_level[c] - res_dead > 0.1), None)
-            if ch is None:
-                raise RuntimeError(
-                    "Reservoir is down to its %.2f mL floor with %.1f uL still to "
-                    "dispense. Pour more, or add a channel to MEDIUM_CHANNELS."
-                    % (res_dead / 1000.0, left))
-            this = min(left, pip.max_volume, res_level[ch] - res_dead)
-            after = res_level[ch] - this
-            pip.aspirate(this, reservoir[ch].bottom(res_z(after)), rate=1.0)
-            res_level[ch] = after
-            pip.dispense(this, target.top(-1), rate=1.0)
-            pip.blow_out(target.top(-1))
-            if into_tube:
-                level[into_tube] += this
-            left -= this
+    def res_take(pip, volume, nozzles=1):
+        """Draw from the reservoir and return the well to dispense from. An
+        8-channel takes `volume` per nozzle, so the channel loses eight times
+        what the command says - which is the one place a multichannel's
+        arithmetic differs from a single's, and the reason this is a function."""
+        total = volume * nozzles
+        ch = next((c for c in medium_used if res_level[c] - res_dead >= total - 0.05),
+                  None)
+        if ch is None:
+            raise RuntimeError(
+                "Reservoir cannot give %.1f uL in one go above its %.2f mL floor. "
+                "Pour more, or add a channel to MEDIUM_CHANNELS."
+                % (total, res_dead / 1000.0))
+        after = res_level[ch] - total
+        pip.aspirate(volume, reservoir[ch].bottom(res_z(after)), rate=1.0)
+        res_level[ch] = after
+        return ch
+
+    def medium_into(name, volume):
+        """Medium into a 1.5 mL tube, in equal loads. Dispensed from above, so
+        the tip never touches the destination - which is what lets one tip
+        serve every medium transfer in the run. Volumes over 20 uL go by the
+        8-channel's single nozzle, which is two loads for a 337 uL fill where
+        the P20 would have needed eighteen."""
+        pip = pipette_for(volume if volume <= P20_MAX else MULTI_MAX)
+        cap = (P20_CAP if pip is p20 else MULTI_MAX - 0.5)
+        if pip.mount not in tipped:
+            tube_tip(pip)
+            tipped[pip.mount] = pip
+        for this in split_equal(volume, cap):
+            res_take(pip, this)
+            pip.dispense(this, tubes[name].top(-1), rate=1.0)
+            pip.blow_out(tubes[name].top(-1))
+            level[name] += this
+
+    def prefill_plate():
+        """A whole column at a time, all eight nozzles in one reservoir
+        channel. This is what the reservoir bought."""
+        multi_as_eight()
+        multi.pick_up_tip()
+        for c in cols_used:
+            top = dest.columns()[c][0]
+            res_take(multi, float(p.well_medium_ul), nozzles=MULTI_NOZZLES)
+            multi.dispense(float(p.well_medium_ul), top.top(-2), rate=1.0)
+            multi.blow_out(top.top(-2))
+        done(multi)
 
     def take_reagent(pip, volume):
         """Pre-wet so the film on the tip wall is already there when the real
@@ -678,11 +957,12 @@ def run(protocol: protocol_api.ProtocolContext):
         pip.touch_tip(tubes[REAGENT_TUBE], v_offset=-2, radius=0.8, speed=TOUCH_SPEED)
         level[REAGENT_TUBE] -= volume
 
-    def gentle_mix(pip, name, reps_=MIX_REPS):
+    def gentle_mix(pip, name, pre_complex=False):
         """Complexes shear apart if stirred hard, and blowing air through a
         surfactant makes foam. Hence the slow rate, few strokes, push_out=0."""
-        volume = min(level[name] * 0.5, pip.max_volume * 0.8)
-        if volume < 1.0:
+        reps_, volume = predict_strokes(level[name], pre_complex,
+                                        pip.max_volume - 0.5)
+        if not reps_:
             return
         for _ in range(reps_):
             pip.aspirate(volume, tubes[name].bottom(MIN_Z), rate=GENTLE)
@@ -741,23 +1021,32 @@ def run(protocol: protocol_api.ProtocolContext):
                 load_v += v
 
     # =========================================================================
-    # 1. Medium everywhere it is needed. One tip per pipette: it is clean, it
-    #    dispenses from above, and it touches nothing.
+    # 0. The plate, if nothing else filled it. 8-channel, column at a time.
     # =========================================================================
-    say(">> 1. Medium, from reservoir channel(s) %s" % ", ".join(medium_used))
-    if p.prefill_dest:
-        say("   prefilling %d wells with %d uL (dye run; no cells here)"
-            % (wells_needed, p.well_medium_ul))
-        for i in range(n_cond):
-            for well in wells_for(i):
-                medium_into(well, float(p.well_medium_ul))
+    if prefill:
+        say(">> 0. 8-channel prefill, all eight nozzles: %d uL into %d column(s) %s"
+            % (p.well_medium_ul, len(cols_used),
+               ", ".join(str(c + 1) for c in cols_used)))
+        prefill_plate()
+
+    # From here the 8-channel works one tip at a time, which is what lets it
+    # into the tube rack at all. Switched once, with no tip attached.
+    multi_as_single()
+
+    # =========================================================================
+    # 1. Medium into every tube that needs it, by the 8-channel's single
+    #    nozzle. One tip for the lot: it is clean, it dispenses from above the
+    #    tube, and it touches nothing.
+    # =========================================================================
+    say(">> 1. Medium into tubes from reservoir channel(s) %s, by the 8-channel's "
+        "single %s nozzle in loads of up to %.1f uL"
+        % (", ".join(medium_used), MULTI_SINGLE_START, MULTI_MAX - 0.5))
     for cond, name in zip(CONDITIONS, cond_names):
         # A reagent-only control gets medium in place of its siRNA, so the arm
         # volume and the lipid dose match every other condition.
         volume = sirna_arm_total if cond["sirna_source"] is None else medium_in_sirna_arm
-        medium_into(tubes[name], volume, into_tube=name)
-    medium_into(tubes[REAGENT_MIX_TUBE], medium_in_reagent_mix,
-                into_tube=REAGENT_MIX_TUBE)
+        medium_into(name, volume)
+    medium_into(REAGENT_MIX_TUBE, medium_in_reagent_mix)
     drop_all()
 
     # =========================================================================
@@ -770,79 +1059,76 @@ def run(protocol: protocol_api.ProtocolContext):
         src = cond["sirna_source"]
         if src is None:
             continue
-        pip = pipette_for(sirna_draw)
-        pip.pick_up_tip()
-        draw(pip, src, sirna_draw, rate=0.5)
+        p20.pick_up_tip()
+        draw(p20, src, sirna_draw, rate=0.5)
         pause(1)
         # Shed the film on the outside before it rides into the arm: at this
         # scale that drop is a measurable part of the dose.
-        pip.touch_tip(tubes[src], v_offset=-2, radius=0.8, speed=TOUCH_SPEED)
-        put(pip, name, sirna_draw, rate=0.5)
+        p20.touch_tip(tubes[src], v_offset=-2, radius=0.8, speed=TOUCH_SPEED)
+        put(p20, name, sirna_draw, rate=0.5)
         # A small volume into a much larger one: rinse the tip so none is left.
-        pip.mix(2, min(pip.max_volume * 0.8, level[name] * 0.4),
+        p20.mix(2, min(p20.max_volume * 0.8, level[name] * 0.4),
                 tubes[name].bottom(MIN_Z), rate=0.5)
-        pip.blow_out(tubes[name].top(-2))
-        done(pip)
+        p20.blow_out(tubes[name].top(-2))
+        done(p20)
 
     # =========================================================================
     # 3. One reagent master mix for the whole run, then let it stand.
     # =========================================================================
     say(">> 3. Reagent master mix: %.1f uL neat into %.1f uL medium"
         % (reagent_neat, medium_in_reagent_mix))
-    pip = pipette_for(reagent_neat)
-    pip.pick_up_tip()
-    left = reagent_neat
-    while left > 0.05:
-        this = min(left, pip.max_volume)
-        take_reagent(pip, this)
-        put(pip, REAGENT_MIX_TUBE, this, rate=SLOW)
-        left -= this
-    done(pip)
+    p20.pick_up_tip()
+    for this in split_equal(reagent_neat, P20_CAP):
+        take_reagent(p20, this)
+        put(p20, REAGENT_MIX_TUBE, this, rate=SLOW)
+    done(p20)
 
-    p300.pick_up_tip()
-    gentle_mix(p300, REAGENT_MIX_TUBE)
-    done(p300)
+    # Homogenising is the 8-channel's single nozzle, not the P20: a 172 uL
+    # stroke turns the tube over in four passes where 15.6 uL needed 25.
+    mixer = pipette_for(reagent_mix_total)
+    tube_tip(mixer)
+    gentle_mix(mixer, REAGENT_MIX_TUBE, pre_complex=True)
+    done(mixer)
     wait(p.stand_min, "reagent dilution standing")
 
     # =========================================================================
     # 4. Combine. Every condition in one pass, then a single incubation, so
     #    all of them wait exactly the same time.
     # =========================================================================
-    say(">> 4. Combining, %.1f uL of master mix per condition" % reagent_arm_total)
+    combiner = pipette_for(reagent_arm_total)
+    combine_cap = (P20_CAP if combiner is p20 else MULTI_MAX - 0.5)
+    say(">> 4. Combining, %.1f uL of master mix per condition in %d load(s) by %s"
+        % (reagent_arm_total, len(split_equal(reagent_arm_total, combine_cap)),
+           combiner.name if hasattr(combiner, "name") else "pipette"))
     for cond, name in zip(CONDITIONS, cond_names):
         # One tip per condition. The mix is shared, but the tip enters each
         # condition tube, so reusing it would carry siRNA back into the mix.
-        pip = pipette_for(min(reagent_arm_total, P300_MAX))
-        pip.pick_up_tip()
-        left = reagent_arm_total
-        while left > 0.1:
-            this = min(left, pip.max_volume)
-            draw(pip, REAGENT_MIX_TUBE, this, rate=SLOW)
+        tube_tip(combiner)
+        for this in split_equal(reagent_arm_total, combine_cap):
+            draw(combiner, REAGENT_MIX_TUBE, this, rate=SLOW)
             pause(1)
-            put(pip, name, this, rate=SLOW)
-            left -= this
-        gentle_mix(pip, name)
-        done(pip)
+            put(combiner, name, this, rate=SLOW)
+        gentle_mix(combiner, name)
+        done(combiner)
 
     wait(p.incubation_min, "complex formation, identical for all conditions")
 
     # =========================================================================
-    # 5. Onto the cells.
+    # 5. Onto the cells. P20 only: the 8-channel cannot reach the complexes.
     # =========================================================================
     say(">> 5. Delivering %.1f uL per well, %d release point(s), mode `%s`"
         % (dose_per_well, p.drops_per_well, mode))
     for i, (cond, name) in enumerate(zip(CONDITIONS, cond_names)):
-        pip = p20 if delivery_is_20 else p300
         if not tip_each_well:
-            pip.pick_up_tip()
+            p20.pick_up_tip()
         for well in wells_for(i):
             if tip_each_well:
-                pip.pick_up_tip()
-            deliver(pip, name, well)
+                p20.pick_up_tip()
+            deliver(p20, name, well)
             if tip_each_well:
-                done(pip)
+                done(p20)
         if not tip_each_well:
-            done(pip)
+            done(p20)
 
     say("Done: %d wells, %.1f uL each." % (wells_needed, dose_per_well))
 
@@ -861,3 +1147,6 @@ def run(protocol: protocol_api.ProtocolContext):
 # 5. Plate map. One condition per column. Does that suit her readout?
 # 6. Replicates. Six fills a column and leaves 8 columns free. What does she
 #    actually run, and does she want a no-treatment column?
+# 7. The 16 h medium change. This is the 8-channel's real job and it is not
+#    automated yet. Does she want it as a second protocol, and does the plate
+#    get a wash or a straight exchange?
