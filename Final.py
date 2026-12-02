@@ -1060,21 +1060,3 @@ def run(protocol: protocol_api.ProtocolContext):
 
     say("Done: %d wells, %.1f uL each." % (wells_needed, dose_per_well))
 
-
-# =============================================================================
-# OPEN QUESTIONS this run is meant to settle, for the client meeting
-# =============================================================================
-# 1. Delivery. At 96-well the dose is too small to fall as drops. Is the tip
-#    against the dry upper wall acceptable, or must nothing enter the well?
-# 2. Tips. `per_condition` is 4 tips a plate, `per_well` is one per well. Which
-#    side of that does the lab want to be on?
-# 3. siRNA. The draw is ~1.5 uL per condition at 6 replicates. Does she want to
-#    supply a 1:10 working dilution, or should the robot make it on deck?
-# 4. Medium on the cells. 100 uL per well assumed, which sets the release
-#    height. Confirm, and confirm whether the medium is changed before adding.
-# 5. Plate map. One condition per column. Does that suit her readout?
-# 6. Replicates. Six fills a column and leaves 8 columns free. What does she
-#    actually run, and does she want a no-treatment column?
-# 7. The 16 h medium change. Not automated, and the one job on this bench
-#    that wants the 8-channel. Does she want it as a second protocol, and does
-#    the plate get a wash or a straight exchange?
