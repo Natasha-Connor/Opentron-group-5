@@ -1,7 +1,7 @@
 metadata = {"apiLevel": "2.19"}                   
 #Pipetting height
-LOW = 2.0          # low dispense height, mm above the receiving-well floor
-HIGH = 8.0         # high dispense height, mm above the receiving-well floor
+LOW = 4.0          # low dispense height, mm above the receiving-well floor
+HIGH = 6.0         # high dispense height, mm above the receiving-well floor
 TOUCH = 1.0        # positive control, 4x inside the dye
 RESERVOIR_MM = 1.0 # takes liquid from the reservoir floor
 
