@@ -35,19 +35,7 @@ DELIVER_Z_FROM_TOP = 2.0   # mm above the cell-well rim where the drop is releas
 MEDIUM_CHANGE_FIRST = False
 SECONDS_PER_EXCHANGE_WELL = 12.0   # estimate; sets the wait after the exchange
 
-# ---- Labware and deck -------------------------------------------------------
-CELLS_PLATE = "corning_96_wellplate_360ul_flat"
-PREP_PLATE = "corning_96_wellplate_360ul_flat"   # V-bottom intended
-TUBE_RACK = "opentrons_24_tuberack_eppendorf_1.5ml_safelock_snapcap"
-RESERVOIR = "nest_12_reservoir_15ml"
-WASTE_LABWARE = "nest_1_reservoir_195ml"
-TIPS_300, TIPS_20 = "opentrons_96_tiprack_300ul", "opentrons_96_tiprack_20ul"
-
-SLOT_CELLS, SLOT_PREP, SLOT_TIPS_20 = 1, 2, 3
-SLOT_WASTE, SLOT_RESERVOIR, SLOT_TIPS_300 = 4, 5, 6   # waste right above cells
-SLOT_TUBES = 7
-SLOTS_300_EXTRA, SLOTS_20_EXTRA = [], []   # add 8 or 9 if asked
-
+# ---- Pipettes ---------------------------------------------------------------
 P300, P300_MOUNT = "p300_single_gen2", "left"
 P20, P20_MOUNT = "p20_single_gen2", "right"
 
@@ -60,14 +48,14 @@ MIX_SPLIT_THRESHOLD = 1200.0   # uL; above this the mix uses spare tubes too
 # ---- Reservoir: the two liquids at opposite ends ----------------------------
 GROWTH_CHANNELS, OPTIMEM_CHANNELS = ["A1", "A2"], ["A12", "A11"]
 RESERVOIR_DEAD, RESERVOIR_MIN_DEPTH = 500.0, 3.0   # uL, mm
-RESERVOIR_FILL_MAX, WASTE_MAX = 14000.0, 150000.0
+RESERVOIR_FILL_MAX = 14000.0
 
 # ---- Plate map: conditions down the rows, replicates across -----------------
 FIRST_COLUMN, PREP_FIRST_COLUMN, ROWS_PER_BLOCK = 2, 1, 8
 
 # ---- Volumes ----------------------------------------------------------------
 EXCESS = 1.15
-PREP_DEAD, TUBE_DEAD, TUBE_MAX, TUBE_LOAD_STEP = 10.0, 15.0, 1500.0, 5.0
+PREP_DEAD, TUBE_DEAD, TUBE_LOAD_STEP = 10.0, 15.0, 5.0
 P20_MIN, P20_CAP = 1.0, 19.5
 P300_MIN, P300_CAP = 20.0, 299.5
 
@@ -128,20 +116,23 @@ def add_parameters(parameters):
 
 def run(protocol: protocol_api.ProtocolContext):
 
-    p, say, reps = protocol.params, protocol.comment, protocol.params.replicates
+    p, reps = protocol.params, protocol.params.replicates
 
     # ---- Deck ---------------------------------------------------------------
-    cells = protocol.load_labware(CELLS_PLATE, SLOT_CELLS)
-    prep = protocol.load_labware(PREP_PLATE, SLOT_PREP)
-    tubes = protocol.load_labware(TUBE_RACK, SLOT_TUBES)
-    reservoir = protocol.load_labware(RESERVOIR, SLOT_RESERVOIR)
-    waste = protocol.load_labware(WASTE_LABWARE, SLOT_WASTE)
-    racks300 = [protocol.load_labware(TIPS_300, s)
-                for s in [SLOT_TIPS_300] + SLOTS_300_EXTRA]
-    racks20 = [protocol.load_labware(TIPS_20, s)
-               for s in [SLOT_TIPS_20] + SLOTS_20_EXTRA]
-    p300 = protocol.load_instrument(P300, P300_MOUNT, tip_racks=racks300)
-    p20 = protocol.load_instrument(P20, P20_MOUNT, tip_racks=racks20)
+    # Slot layout:  10 11 (trash)
+    #               7 tubes   8 -       9 -
+    #               4 waste   5 reservoir 6 P300 tips
+    #               1 cells   2 prep    3 P20 tips
+    cells = protocol.load_labware("corning_96_wellplate_360ul_flat", 1)
+    prep = protocol.load_labware("corning_96_wellplate_360ul_flat", 2)
+    tips20 = protocol.load_labware("opentrons_96_tiprack_20ul", 3)
+    waste = protocol.load_labware("nest_1_reservoir_195ml", 4)
+    reservoir = protocol.load_labware("nest_12_reservoir_15ml", 5)
+    tips300 = protocol.load_labware("opentrons_96_tiprack_300ul", 6)
+    tubes = protocol.load_labware(
+        "opentrons_24_tuberack_eppendorf_1.5ml_safelock_snapcap", 7)
+    p300 = protocol.load_instrument(P300, P300_MOUNT, tip_racks=[tips300])
+    p20 = protocol.load_instrument(P20, P20_MOUNT, tip_racks=[tips20])
 
     def area(w):
         """Floor area of a well, read off the labware definition."""
@@ -149,11 +140,9 @@ def run(protocol: protocol_api.ProtocolContext):
             return math.pi * (w.diameter / 2.0) ** 2
         return w.length * w.width
 
-    cells_area, cells_depth = area(cells["A1"]), cells["A1"].depth
-    cells_max = cells["A1"].max_volume
-    prep_area, prep_max = area(prep["A1"]), prep["A1"].max_volume
-    res_ref = reservoir[GROWTH_CHANNELS[0]]
-    res_area = area(res_ref)
+    cells_area = area(cells["A1"])
+    prep_area = area(prep["A1"])
+    res_area = area(reservoir[GROWTH_CHANNELS[0]])
 
     # ---- Conditions ---------------------------------------------------------
     conditions = [{"name": "siRNA-%02d" % (i + 1), "kind": "sirna",
@@ -209,7 +198,6 @@ def run(protocol: protocol_api.ProtocolContext):
     spare = SIRNA_POSITIONS[p.n_sirna:]
     mix_tubes = [TUBE_MIX] + (list(spare[-(tubes_wanted - 1):])
                               if tubes_wanted > 1 else [])
-    per_mix_tube = round(mix_total / len(mix_tubes), 1)
 
     # Medium change: what REMOVE_Z leaves behind is set by the floor area.
     residual_ul = round(REMOVE_Z * cells_area, 1)
@@ -220,7 +208,6 @@ def run(protocol: protocol_api.ProtocolContext):
     optimem_total = round(optimem_in_arm * len(sourced)
                           + arm_ul * n_reagent_only + optimem_in_mix, 1)
     growth_total = round(max(0.0, topup_ul) * n_wells * EXCESS, 1)
-    waste_total = round(remove_ul * n_wells, 1)
 
     def roundup(v, step):
         return math.ceil(v / step) * step
@@ -238,6 +225,9 @@ def run(protocol: protocol_api.ProtocolContext):
 
     n_growth_ch, growth_load = channel_plan(growth_total, GROWTH_CHANNELS)
     n_optimem_ch, optimem_load = channel_plan(optimem_total, OPTIMEM_CHANNELS)
+    # Top-ups are drawn whole, so count how many fit in what was poured.
+    topups_available = (n_growth_ch * int((growth_load - res_dead + 0.05) // topup_ul)
+                        if topup_ul > 0 else n_wells)
     growth_used = GROWTH_CHANNELS[:n_growth_ch]
     optimem_used = OPTIMEM_CHANNELS[:n_optimem_ch]
 
@@ -257,64 +247,36 @@ def run(protocol: protocol_api.ProtocolContext):
     level.update({c["prep"]: 0.0 for c in dosed})
 
     exchange_min = n_wells * SECONDS_PER_EXCHANGE_WELL / 60.0
-    tips300 = 1 + len(mix_tubes) + len(dosed) + n_blocks * reps + 1
-    tips20 = len(sourced) + 1 + len(dosed)
 
     # ---- Preflight: refuse a run that cannot work, before touching cells ----
-    assigned = ([TUBE_LIPO, TUBE_WATER, TUBE_SCRAMBLED] + mix_tubes
-                + [c["source"] for c in conditions if c["kind"] == "sirna"
-                   and c["source"] != TUBE_SCRAMBLED])
-    clash = sorted({x for x in assigned if assigned.count(x) > 1})
-    res_clash = sorted(set(GROWTH_CHANNELS) & set(OPTIMEM_CHANNELS))
     want = p.sirna_ul * 5.0 / max(sirna_draw, 0.01)
     checks = [
-        (not clash, "Tube position used twice: %s. Lower n_sirna."
-         % ", ".join(clash)),
-        (not res_clash, "Reservoir channel used for both liquids: %s."
-         % ", ".join(res_clash)),
         (sirna_draw >= P20_MIN,
-         "siRNA draw is %.2f uL, under the P20's %.1f uL floor. Fewer replicates "
-         "make it worse; use a stock ~%.0fx weaker (about %.2f uL per well)."
+         "siRNA draw is %.2f uL, under the P20's %.1f uL minimum. Use a stock "
+         "~%.0fx weaker (about %.2f uL per well)."
          % (sirna_draw, P20_MIN, want / max(p.sirna_ul, 0.01), want)),
         (reagent_neat >= P20_MIN,
-         "Neat Lipofectamine draw is %.2f uL, under the P20's floor. Run more "
+         "Lipofectamine draw is %.2f uL, under the P20's minimum. Run more "
          "conditions or replicates." % reagent_neat),
         (min(optimem_in_arm, arm_ul) >= P300_MIN,
-         "An arm is %.1f uL, under the P300's %.0f uL floor. Raise replicates "
+         "An arm is %.1f uL, under the P300's %.0f uL minimum. Raise replicates "
          "or the dose." % (min(optimem_in_arm, arm_ul), P300_MIN)),
         (p.sirna_ul < arm_per_well and p.reagent_ul < arm_per_well,
          "siRNA or Lipofectamine per well does not fit a %.2f uL arm."
          % arm_per_well),
-        (complex_ul <= prep_max,
-         "A complex is %.1f uL, over the %.0f uL prep well." % (complex_ul, prep_max)),
-        (per_mix_tube <= TUBE_MAX,
-         "Master mix needs %.0f uL per tube, over %.0f. Lower n_sirna to free a "
-         "tube, or fewer replicates." % (per_mix_tube, TUBE_MAX)),
         (complex_ul / prep_area > SUBMERGE,
-         "A complex is only %.2f mm deep in the prep well." % (complex_ul / prep_area)),
-        (residual_ul < p.arrival_ul,
-         "REMOVE_Z leaves %.0f uL, more than the %.0f uL the cells arrive in."
-         % (residual_ul, p.arrival_ul)),
+         "A complex is only %.2f mm deep in the prep well. Raise replicates "
+         "or the dose." % (complex_ul / prep_area)),
         (topup_ul >= P300_MIN,
-         "Top-up is %.1f uL (REMOVE_Z leaves %.0f uL), under the P300's floor. "
-         "Lower REMOVE_Z or raise medium left on cells." % (topup_ul, residual_ul)),
+         "Top-up is %.1f uL, under the P300's minimum. Raise the medium left "
+         "on cells." % topup_ul),
         (remove_ul >= P300_MIN,
-         "Only %.1f uL would be removed per well, under the P300's floor."
+         "Only %.1f uL would be removed per well, under the P300's minimum."
          % remove_ul),
-        (0.0 < REMOVE_Z <= cells_depth - 1.0,
-         "REMOVE_Z is %.2f mm; the well is %.2f mm deep." % (REMOVE_Z, cells_depth)),
-        (p.well_target_ul + p.dose_ul <= cells_max,
-         "Medium plus dose is over the %.0f uL well." % cells_max),
-        (waste_total <= WASTE_MAX,
-         "%.1f mL to waste, over the trough." % (waste_total / 1000.0)),
-        (growth_load - res_dead >= topup_ul,
-         "A growth-medium channel cannot supply one %.1f uL top-up." % topup_ul),
-        (growth_load / res_area <= res_ref.depth - 1.0,
-         "Growth medium would overfill its channel."),
-        (tips300 <= 96 * len(racks300),
-         "Need %d P300 tips; add a slot to SLOTS_300_EXTRA." % tips300),
-        (tips20 <= 96 * len(racks20),
-         "Need %d P20 tips; add a slot to SLOTS_20_EXTRA." % tips20),
+        (topups_available >= n_wells,
+         "Growth medium runs out: the reservoir holds %d top-ups, the run needs "
+         "%d. Use fewer wells or less medium on the cells."
+         % (topups_available, n_wells)),
         (MEDIUM_CHANGE_FIRST or exchange_min <= p.incubation_min,
          "Medium change takes ~%.0f min, longer than the %d min incubation. "
          "Raise it or set MEDIUM_CHANGE_FIRST = True."
@@ -324,44 +286,12 @@ def run(protocol: protocol_api.ProtocolContext):
     if problems:
         raise RuntimeError("Configuration problems:\n  - " + "\n  - ".join(problems))
 
-    # ---- Bench sheet --------------------------------------------------------
-    say("=" * 74)
-    say("siRNA TRANSFECTION | %d conditions x %d = %d wells, %.1f uL dose"
-        % (n_cond, reps, n_wells, p.dose_ul))
-    say("LOAD tube rack (slot %d):" % SLOT_TUBES)
-    say("  %s neat Lipofectamine, %.0f uL" % (TUBE_LIPO, lipo_load))
-    for c in sourced:
-        say("  %s %s, %.0f uL" % (c["source"], c["name"], sirna_load))
-    say("  EMPTY (robot fills master mix): %s" % ", ".join(mix_tubes))
-    say("LOAD reservoir (slot %d):" % SLOT_RESERVOIR)
-    for ch in growth_used:
-        say("  %s growth medium, %.0f uL" % (ch, growth_load))
-    for ch in optimem_used:
-        say("  %s Opti-MEM, %.0f uL" % (ch, optimem_load))
-    say("EMPTY: waste (slot %d), prep plate (slot %d). Cells (slot %d) in %.0f uL."
-        % (SLOT_WASTE, SLOT_PREP, SLOT_CELLS, p.arrival_ul))
-    say("PLATE MAP (number = condition)")
-    grid = {w.well_name: c["number"] for c in conditions for w in c["dests"]}
-    say("     " + " ".join("%3d" % i for i in range(1, len(cells.columns()) + 1)))
-    for r_i, row in enumerate(cells.rows()):
-        say(("  %s  " % "ABCDEFGH"[r_i]
-             + " ".join("%3s" % grid.get(w.well_name, ".") for w in row)).rstrip())
-    for c in sorted(conditions, key=lambda c: c["number"]):
-        say("  %2d %-15s prep %-4s -> %s"
-            % (c["number"], c["name"], c["prep"].well_name if c["prep"] else "-",
-               ", ".join(w.well_name for w in c["dests"])))
-    say("Medium change: remove %.0f uL, leaves ~%.0f uL, top up %.1f uL."
-        % (remove_ul, residual_ul, topup_ul))
-    say("Tips: %d P20, %d P300." % (tips20, tips300))
-    say("=" * 74)
-
     # ---- Helpers ------------------------------------------------------------
     def done(pip):
         pip.drop_tip()
 
-    def wait(minutes, why):
+    def wait(minutes):
         if minutes > 0:
-            say("Waiting %.0f min: %s" % (minutes, why))
             protocol.delay(minutes=minutes)
 
     # Tip heights: SUBMERGE mm under the believed surface, never below MIN_Z.
@@ -456,11 +386,9 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # ---- 0. Medium change first (optional) ----------------------------------
     if MEDIUM_CHANGE_FIRST:
-        say(">> 0. Medium change")
         change_medium()
 
     # ---- 1. Opti-MEM into prep wells and master-mix tube(s), one tip --------
-    say(">> 1. Opti-MEM")
     p300.pick_up_tip()
     for c in dosed:
         # reagent-only gets Opti-MEM in place of siRNA, so volumes still match
@@ -472,7 +400,6 @@ def run(protocol: protocol_api.ProtocolContext):
     done(p300)
 
     # ---- 2. siRNA / scrambled / water into prep wells, fresh tip each -------
-    say(">> 2. siRNA, %.2f uL each" % sirna_draw)
     for c in sourced:
         w = c["prep"]
         p20.pick_up_tip()
@@ -485,7 +412,6 @@ def run(protocol: protocol_api.ProtocolContext):
         done(p20)
 
     # ---- 3. Lipid master mix, then stand ------------------------------------
-    say(">> 3. Master mix: %.2f uL Lipofectamine" % reagent_neat)
     lipo = tubes[TUBE_LIPO]
     p20.pick_up_tip()
     for w in mix_wells:
@@ -500,10 +426,9 @@ def run(protocol: protocol_api.ProtocolContext):
         p300.pick_up_tip()
         mix_well(p300, w, cone_z, pre_complex=True)
         done(p300)
-    wait(p.stand_min, "diluted Lipofectamine standing")
+    wait(p.stand_min)
 
     # ---- 4. Master mix into every prep well, one tip per condition ----------
-    say(">> 4. Combining")
     for c in dosed:
         p300.pick_up_tip()
         for this in split_equal(arm_ul, P300_CAP):
@@ -514,14 +439,12 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # ---- 5. Incubation (medium change inside it by default) -----------------
     if MEDIUM_CHANGE_FIRST:
-        wait(p.incubation_min, "complex formation")
+        wait(p.incubation_min)
     else:
-        say(">> 5. Incubation, with the medium change inside it")
         change_medium()
-        wait(max(0.0, p.incubation_min - exchange_min), "rest of the incubation")
+        wait(max(0.0, p.incubation_min - exchange_min))
 
     # ---- 6. Delivery: one aspiration from the floor, one drop above rim -----
-    say(">> 6. Delivering %.1f uL to %d wells" % (p.dose_ul, n_dosed_wells))
     for c in dosed:
         p20.pick_up_tip()
         for w in c["dests"]:
@@ -529,5 +452,4 @@ def run(protocol: protocol_api.ProtocolContext):
             p20.dispense(p.dose_ul, w.top(DELIVER_Z_FROM_TOP), rate=BULK_RATE)
             p20.blow_out(w.top(DELIVER_Z_FROM_TOP))
         done(p20)
-    say("DONE: %d wells, %d dosed, %d untransfected."
-        % (n_wells, n_dosed_wells, n_wells - n_dosed_wells))
+
