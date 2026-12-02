@@ -126,7 +126,7 @@ def run(protocol: protocol_api.ProtocolContext):
     cells = protocol.load_labware("costar3370flatbottomtransparent_96_wellplate_200ul", 1)
     prep = protocol.load_labware("costar3370flatbottomtransparent_96_wellplate_200ul", 2)
     tips20 = protocol.load_labware("opentrons_96_tiprack_20ul", 3)
-    waste = protocol.load_labware("nest_1_reservoir_195ml", 4)
+    waste = protocol.load_labware("4ti0131_12_reservoir_21000ul", 4)
     reservoir = protocol.load_labware("4ti0131_12_reservoir_21000ul", 5)
     tips300 = protocol.load_labware("opentrons_96_tiprack_300ul", 6)
     tubes = protocol.load_labware(
