@@ -123,11 +123,11 @@ def run(protocol: protocol_api.ProtocolContext):
     #               7 tubes   8 -       9 -
     #               4 waste   5 reservoir 6 P300 tips
     #               1 cells   2 prep    3 P20 tips
-    cells = protocol.load_labware("corning_96_wellplate_360ul_flat", 1)
-    prep = protocol.load_labware("corning_96_wellplate_360ul_flat", 2)
+    cells = protocol.load_labware("costar3370flatbottomtransparent_96_wellplate_200ul", 1)
+    prep = protocol.load_labware("costar3370flatbottomtransparent_96_wellplate_200ul", 2)
     tips20 = protocol.load_labware("opentrons_96_tiprack_20ul", 3)
     waste = protocol.load_labware("nest_1_reservoir_195ml", 4)
-    reservoir = protocol.load_labware("nest_12_reservoir_15ml", 5)
+    reservoir = protocol.load_labware("4ti0131_12_reservoir_21000ul", 5)
     tips300 = protocol.load_labware("opentrons_96_tiprack_300ul", 6)
     tubes = protocol.load_labware(
         "opentrons_24_tuberack_eppendorf_1.5ml_safelock_snapcap", 7)
