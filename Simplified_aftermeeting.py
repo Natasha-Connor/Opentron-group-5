@@ -32,7 +32,7 @@ REMOVE_Z = 1.0             # mm above the cell-well floor when removing medium;
                            # leaves ~37 uL on the cells (1 mm x 37 mm2 floor)
 
 DELIVER_Z_FROM_TOP = 2.0   # mm above the cell-well rim where the drop is released
-MEDIUM_CHANGE_FIRST = False
+MEDIUM_CHANGE_FIRST = True
 SECONDS_PER_EXCHANGE_WELL = 12.0   # estimate; sets the wait after the exchange
 
 # ---- Pipettes ---------------------------------------------------------------
