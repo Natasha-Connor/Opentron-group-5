@@ -130,7 +130,7 @@ def run(protocol: protocol_api.ProtocolContext):
     reservoir = protocol.load_labware("4ti0131_12_reservoir_21000ul", 5)
     tips300 = protocol.load_labware("opentrons_96_tiprack_300ul", 6)
     tubes = protocol.load_labware(
-        "opentrons_24_tuberack_eppendorf_1.5ml_safelock_snapcap", 7)
+        "e14151500starlab_24_tuberack_1500ul", 7)
     p300 = protocol.load_instrument(P300, P300_MOUNT, tip_racks=[tips300])
     p20 = protocol.load_instrument(P20, P20_MOUNT, tip_racks=[tips20])
 
