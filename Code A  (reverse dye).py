@@ -5,8 +5,10 @@ HIGH = 6.0         # high dispense height, mm above the receiving-well floor
 TOUCH = 1.0        # positive control, 4x inside the dye
 RESERVOIR_MM = 1.0 # takes liquid from the reservoir floor
 
-SOURCE_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"     # slot 2, buffer
-RECEIVING_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"  # slot 1, fluorescein
+# Costar 3370 = Corning 96-well flat bottom. Use the BUILT-IN Opentrons definition.
+# (The custom "costar3370..._200ul" definition sent every well to the same spot.)
+SOURCE_PLATE = "corning_96_wellplate_360ul_flat"     # slot 2, buffer
+RECEIVING_PLATE = "corning_96_wellplate_360ul_flat"  # slot 1, fluorescein
 RESERVOIR = "4ti0131_12_reservoir_21000ul"  
 
 # Run list
@@ -47,6 +49,20 @@ def deliver_drop(protocol, pip, source, dest, volume):
     pip.blow_out(dest)                                      
 
 
+def check_wells_distinct(protocol, plate, name):
+    """Stop the run if two wells sit at the same x/y (broken labware definition)."""
+    seen = {}
+    for w in plate.wells():
+        p = w.top().point
+        key = (round(p.x, 1), round(p.y, 1))
+        if key in seen:
+            raise RuntimeError(f"{name}: wells {seen[key]} and {w.well_name} are at the same "
+                               f"position {key}. The labware definition is wrong.")
+        seen[key] = w.well_name
+    a1, h12 = plate["A1"].top().point, plate["H12"].top().point
+    protocol.comment(f"{name}: A1 at x={a1.x:.1f} y={a1.y:.1f}, H12 at x={h12.x:.1f} y={h12.y:.1f}")
+
+
 def run(protocol):                                                    
     receiving = protocol.load_labware(RECEIVING_PLATE, 1, "Receiving (fluorescein)")  # slot 1: fluorescin
     source = protocol.load_labware(SOURCE_PLATE, 2, "Source (clear)")                  # slot 2: buffer we masure
@@ -55,6 +71,9 @@ def run(protocol):
     tips300 = protocol.load_labware("opentrons_96_tiprack_300ul", 6)   # slot 6: P300 tips
     p300 = protocol.load_instrument("p300_single_gen2", "left", tip_racks=[tips300])   
     p20 = protocol.load_instrument("p20_single_gen2", "right", tip_racks=[tips20])     
+    check_wells_distinct(protocol, receiving, "Receiving plate (slot 1)")
+    check_wells_distinct(protocol, source, "Source plate (slot 2)")
+    check_wells_distinct(protocol, reservoir, "Reservoir (slot 5)")
 
 # 1) Buffer into the source plate
     clear = [(src, 200) for _, src, _, _, _ in RUNS]          # 200 uL into each of the 16 sources
