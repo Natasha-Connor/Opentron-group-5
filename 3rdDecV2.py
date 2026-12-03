@@ -81,7 +81,7 @@ SECONDS_PER_EXCHANGE_WELL = 12.0   # estimate; sets the wait after the exchange
 # point where an hour matters for siRNA and causes neither problem.
 TEMP_C = 10
 TUBE_LABWARE = "e14151500starlab_24_tuberack_1500ul"
-TUBE_LABWARE_ON_MODULE = "opentrons_24_aluminumblock_nest_1.5ml_screwcap"
+TUBE_LABWARE_ON_MODULE = "opentrons_24_aluminumblock_nest_1.5ml_snapcap"
 
 # ---- Pipettes ---------------------------------------------------------------
 P300, P300_MOUNT = "p300_single_gen2", "left"
