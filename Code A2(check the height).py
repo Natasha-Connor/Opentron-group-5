@@ -5,7 +5,7 @@ LOW = 4.0           # low dispense height, mm above the well floor
 HIGH = 6.0          # high dispense height, mm above the well floor
 RESERVOIR_MM = 1.0  # takes liquid 1 mm above the reservoir floor
 
-PLATE = "corning_96_wellplate_360ul_flat"   # same plate as the main run
+PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"   # same plate as the main run
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
 TEST_WELL = "H1"
 
