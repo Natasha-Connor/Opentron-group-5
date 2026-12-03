@@ -38,13 +38,11 @@ BLANKS = ["A4", "B4"]   # negative control
 DELIVER_SOURCE_Z = 1.0         # mm above the source (prep) well floor
 DELIVER_ASPIRATE_RATE = 0.4    # x default flow rate
 DELIVER_DISPENSE_RATE = 1.0    # x default flow rate
-DELIVER_TOUCH_SPEED = 20       # mm/s; touch-off on the SOURCE well only
 
 
 def deliver_drop(protocol, pip, source, dest, volume):
     pip.aspirate(volume, source.bottom(DELIVER_SOURCE_Z),
                  rate=DELIVER_ASPIRATE_RATE)                
-    pip.touch_tip(source, v_offset=-2, radius=0.8, speed=DELIVER_TOUCH_SPEED)  
     pip.dispense(volume, dest, rate=DELIVER_DISPENSE_RATE)  
     pip.blow_out(dest)                                      
 
