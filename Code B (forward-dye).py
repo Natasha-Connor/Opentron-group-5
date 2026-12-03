@@ -21,22 +21,22 @@ TRANSFER_UL = 20
 # 4 separate 20 uL transfers of fluorescein from one source well into 4 buffer cell-plate wells.
 # (run_id, source_well_plate, cell_well_plate, height_mm, tip_policy)
 RUNS = [
-    ( 1, "A1", ["A1", "A2", "A3", "A4"], LOW , "Fresh"),    # row A, left half
-    ( 2, "A2", ["A5", "A6", "A7", "A8"], LOW , "Reuse"),    # row A, right half
-    ( 3, "B1", ["B1", "B2", "B3", "B4"], HIGH, "Fresh"),    # row B, left half
-    ( 4, "B2", ["B5", "B6", "B7", "B8"], HIGH, "Reuse"),    # row B, right half
-    ( 5, "C1", ["C1", "C2", "C3", "C4"], LOW , "Reuse"),    # row C, left half
-    ( 6, "C2", ["C5", "C6", "C7", "C8"], HIGH, "Fresh"),    # row C, right half
-    ( 7, "D1", ["D1", "D2", "D3", "D4"], HIGH, "Reuse"),    # row D, left half
-    ( 8, "D2", ["D5", "D6", "D7", "D8"], LOW , "Fresh"),    # row D, right half
-    ( 9, "E1", ["E1", "E2", "E3", "E4"], HIGH, "Fresh"),    # row E, left half
-    (10, "E2", ["E5", "E6", "E7", "E8"], HIGH, "Reuse"),    # row E, right half
-    (11, "F1", ["F1", "F2", "F3", "F4"], LOW , "Fresh"),    # row F, left half
-    (12, "F2", ["F5", "F6", "F7", "F8"], LOW , "Reuse"),    # row F, right half
-    (13, "G1", ["G1", "G2", "G3", "G4"], HIGH, "Reuse"),    # row G, left half
-    (14, "G2", ["G5", "G6", "G7", "G8"], LOW , "Fresh"),    # row G, right half
-    (15, "H1", ["H1", "H2", "H3", "H4"], LOW , "Reuse"),    # row H, left half
-    (16, "H2", ["H5", "H6", "H7", "H8"], HIGH, "Fresh"),    # row H, right half
+    ( 1, "A1", ["A1", "A2", "A3", "A4"], LOW , "Fresh"),    # row A: LOW
+    ( 2, "A2", ["A5", "A6", "A7", "A8"], LOW , "Reuse"),
+    ( 3, "B1", ["B1", "B2", "B3", "B4"], HIGH, "Fresh"),    # row B: HIGH
+    ( 4, "B2", ["B5", "B6", "B7", "B8"], HIGH, "Reuse"),
+    ( 5, "C1", ["C1", "C2", "C3", "C4"], LOW , "Fresh"),    # row C: LOW
+    ( 6, "C2", ["C5", "C6", "C7", "C8"], LOW , "Reuse"),
+    ( 7, "D1", ["D1", "D2", "D3", "D4"], HIGH, "Fresh"),    # row D: HIGH
+    ( 8, "D2", ["D5", "D6", "D7", "D8"], HIGH, "Reuse"),
+    ( 9, "E1", ["E1", "E2", "E3", "E4"], LOW , "Fresh"),    # row E: LOW
+    (10, "E2", ["E5", "E6", "E7", "E8"], LOW , "Reuse"),
+    (11, "F1", ["F1", "F2", "F3", "F4"], HIGH, "Fresh"),    # row F: HIGH
+    (12, "F2", ["F5", "F6", "F7", "F8"], HIGH, "Reuse"),
+    (13, "G1", ["G1", "G2", "G3", "G4"], LOW , "Fresh"),    # row G: LOW
+    (14, "G2", ["G5", "G6", "G7", "G8"], LOW , "Reuse"),
+    (15, "H1", ["H1", "H2", "H3", "H4"], HIGH, "Fresh"),    # row H: HIGH
+    (16, "H2", ["H5", "H6", "H7", "H8"], HIGH, "Reuse"),
 ]
 
 BLANKS = ["C9", "C10", "C11", "C12"]   # negative control, buffer only 
