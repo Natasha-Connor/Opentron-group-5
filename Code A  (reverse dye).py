@@ -59,8 +59,10 @@ def check_wells_distinct(protocol, plate, name):
             raise RuntimeError(f"{name}: wells {seen[key]} and {w.well_name} are at the same "
                                f"position {key}. The labware definition is wrong.")
         seen[key] = w.well_name
-    a1, h12 = plate["A1"].top().point, plate["H12"].top().point
-    protocol.comment(f"{name}: A1 at x={a1.x:.1f} y={a1.y:.1f}, H12 at x={h12.x:.1f} y={h12.y:.1f}")
+    first, last = plate.wells()[0], plate.wells()[-1]          # A1 and H12 on a plate, A1 and A12 on the reservoir
+    f, l = first.top().point, last.top().point
+    protocol.comment(f"{name}: {first.well_name} at x={f.x:.1f} y={f.y:.1f}, "
+                     f"{last.well_name} at x={l.x:.1f} y={l.y:.1f}")
 
 
 def run(protocol):                                                    
