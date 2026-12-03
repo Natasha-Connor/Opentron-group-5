@@ -1,0 +1,101 @@
+metadata = {"apiLevel": "2.19"}                   
+#Pipetting height
+LOW = 4.0          # low dispense height, mm above the receiving-well floor
+HIGH = 6.0         # high dispense height, mm above the receiving-well floor 
+TOUCH = 1.0        # positive control, 4x inside the dye
+RESERVOIR_MM = 1.0 # takes liquid from the reservoir floor
+
+SOURCE_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"     # slot 2, buffer
+RECEIVING_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"  # slot 1, fluorescein
+RESERVOIR = "4ti0131_12_reservoir_21000ul"  
+
+# Run list
+# One line = one run = 4 transfers of 20 uL from one buffer source well into 4 fluorescein receiving wells.
+RUNS = [
+    ( 1, "A1", ["A1", "A2", "A3", "A4"], LOW , "Fresh"),    # row A, left half
+    ( 2, "A2", ["A5", "A6", "A7", "A8"], LOW , "Reuse"),    # row A, right half
+    ( 3, "B1", ["B1", "B2", "B3", "B4"], HIGH, "Fresh"),    # row B, left half
+    ( 4, "B2", ["B5", "B6", "B7", "B8"], HIGH, "Reuse"),    # row B, right half
+    ( 5, "C1", ["C1", "C2", "C3", "C4"], LOW , "Reuse"),    # row C, left half
+    ( 6, "C2", ["C5", "C6", "C7", "C8"], HIGH, "Fresh"),    # row C, right half
+    ( 7, "D1", ["D1", "D2", "D3", "D4"], HIGH, "Reuse"),    # row D, left half
+    ( 8, "D2", ["D5", "D6", "D7", "D8"], LOW , "Fresh"),    # row D, right half
+    ( 9, "E1", ["E1", "E2", "E3", "E4"], HIGH, "Fresh"),    # row E, left half
+    (10, "E2", ["E5", "E6", "E7", "E8"], HIGH, "Reuse"),    # row E, right half
+    (11, "F1", ["F1", "F2", "F3", "F4"], LOW , "Fresh"),    # row F, left half
+    (12, "F2", ["F5", "F6", "F7", "F8"], LOW , "Reuse"),    # row F, right half
+    (13, "G1", ["G1", "G2", "G3", "G4"], HIGH, "Reuse"),    # row G, left half
+    (14, "G2", ["G5", "G6", "G7", "G8"], LOW , "Fresh"),    # row G, right half
+    (15, "H1", ["H1", "H2", "H3", "H4"], LOW , "Reuse"),    # row H, left half
+    (16, "H2", ["H5", "H6", "H7", "H8"], HIGH, "Fresh"),    # row H, right half
+]
+POSITIVE_CONTROLS = [("A5", ["A9", "A10", "A11", "A12"]),  # buffer source A5 -> receiving fluorescin A9-A12
+                     ("B5", ["B9", "B10", "B11", "B12"])]  # buffer source B5 -> receiving fluorescin B9-B12
+BLANKS = ["A4", "B4"]   # negative control 
+
+DELIVER_SOURCE_Z = 1.0         # mm above the source (prep) well floor
+DELIVER_ASPIRATE_RATE = 0.4    # x default flow rate
+DELIVER_DISPENSE_RATE = 1.0    # x default flow rate
+DELIVER_TOUCH_SPEED = 20       # mm/s; touch-off on the SOURCE well only
+
+
+def deliver_drop(protocol, pip, source, dest, volume):
+    pip.aspirate(volume, source.bottom(DELIVER_SOURCE_Z),
+                 rate=DELIVER_ASPIRATE_RATE)                
+    pip.touch_tip(source, v_offset=-2, radius=0.8, speed=DELIVER_TOUCH_SPEED)  
+    pip.dispense(volume, dest, rate=DELIVER_DISPENSE_RATE)  
+    pip.blow_out(dest)                                      
+
+
+def run(protocol):                                                    
+    receiving = protocol.load_labware(RECEIVING_PLATE, 1, "Receiving (fluorescein)")  # slot 1: fluorescin
+    source = protocol.load_labware(SOURCE_PLATE, 2, "Source (clear)")                  # slot 2: buffer we masure
+    tips20 = protocol.load_labware("opentrons_96_tiprack_20ul", 3)     # slot 3: P20 tips
+    reservoir = protocol.load_labware(RESERVOIR, 5)                    # slot 5: A7 buffer, A1 fluorescein
+    tips300 = protocol.load_labware("opentrons_96_tiprack_300ul", 6)   # slot 6: P300 tips
+    p300 = protocol.load_instrument("p300_single_gen2", "left", tip_racks=[tips300])   
+    p20 = protocol.load_instrument("p20_single_gen2", "right", tip_racks=[tips20])     
+
+# 1) Buffer into the source plate
+    clear = [(src, 200) for _, src, _, _, _ in RUNS]          # 200 uL into each of the 16 sources
+    clear += [(src, 200) for src, _ in POSITIVE_CONTROLS]     # 200 uL into A5, B5
+    clear += [(well, 120) for well in BLANKS]                 # 120 uL into A4, B4
+    p300.pick_up_tip()                                        # one tip for all the buffer
+    for well, vol in clear:                                   # repeat for each well in the list above
+        p300.aspirate(vol, reservoir["A7"].bottom(RESERVOIR_MM))   # takes it from reservoir A7
+        p300.dispense(vol, source[well].top(-2))                   # releases it 2 mm below the rim, so no contact
+        p300.blow_out(source[well].top(-2))                        # pushes out the last drop
+    p300.drop_tip()                                           # buffer tip in the bin
+
+# 2) Fluorescein into the receiving plate 
+    dye = [w for _, _, wells, _, _ in RUNS for w in wells]       # the 64 experimental receiving wells
+    dye += [w for _, wells in POSITIVE_CONTROLS for w in wells]  #  A9-A12 and B9-B12, positive control
+    p300.pick_up_tip()                                           # new tip, never touches the buffer
+    for well in dye:                                             # repeat for each of the 72 wells
+        p300.aspirate(100, reservoir["A1"].bottom(RESERVOIR_MM))  # 100 uL from reservoir A1
+        p300.dispense(100, receiving[well].top(-2))               # releases it 2 mm below the rim, no contact
+        p300.blow_out(receiving[well].top(-2))                    # pushes out the last drop
+    p300.drop_tip()                                              # dye tip in the bin
+
+# 3) The experiment
+    for run_id, src, wells, height, tips in RUNS:             # take one line of RUNS at a time
+        if tips == "Reuse":
+            p20.pick_up_tip()                 # Reuse: one tip for all four wells
+        for well in wells:                    # four transfers, one per receiving well
+            if tips == "Fresh":
+                p20.pick_up_tip()             # Fresh: new tip for every well
+            deliver_drop(protocol, p20, source[src],
+                         receiving[well].bottom(height), 20)   # 20 uL from source to well, at LOW or HIGH
+            if tips == "Fresh":
+                p20.drop_tip()                # Fresh: bin the tip after each well
+        if tips == "Reuse":
+            p20.drop_tip()                    # Reuse: bin the tip after all four wells
+
+    # 4) positive controls (A5 -> A9-A12, B5 -> B9-B12) 
+    for src, wells in POSITIVE_CONTROLS:                   # first A5, then B5
+        p20.pick_up_tip()                                  # one tip for all four wells
+        for i, well in enumerate(wells):                   # i = 0, 1, 2, 3
+            height = TOUCH                                 # tip goes into dye 4 times
+            deliver_drop(protocol, p20, source[src],
+                         receiving[well].bottom(height), 20)   # 20 uL, back to the same clear source each time
+        p20.drop_tip()                                     # bin the tip
