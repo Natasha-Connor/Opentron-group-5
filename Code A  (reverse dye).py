@@ -50,7 +50,7 @@ def deliver_drop(protocol, pip, source, dest, volume):
 
 
 def check_wells_distinct(protocol, plate, name):
-    """Stop the run if two wells sit at the same x/y (broken labware definition)."""
+    """Stop the run if two wells sit at the same x/y (broken labware definition).""" 
     seen = {}
     for w in plate.wells():
         p = w.top().point
