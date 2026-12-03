@@ -7,7 +7,7 @@ RESERVOIR_MM = 1.0 # takes liquid from the reservoir floor
 
 SOURCE_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"     # slot 2, buffer
 RECEIVING_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"  # slot 1, fluorescein
-RESERVOIR = "opentrons_tough_12_reservoir_22ml"  
+RESERVOIR = "4ti0131_12_reservoir_21000ul"  
 
 # Run list
 # One line = one run = 4 transfers of 20 uL from one buffer source well into 4 fluorescein receiving wells.
