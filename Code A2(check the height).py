@@ -1,8 +1,8 @@
 metadata = {"apiLevel": "2.19"}
 
 # Short height test: water only. H1 = HIGH, H2 = LOW (plate in slot 1)
-LOW = 4.0           # low dispense height, mm above the well floor
-HIGH = 6.0          # high dispense height, mm above the well floor
+LOW = 4.5           # low dispense height, mm above the well floor
+HIGH = 5.5          # high dispense height, mm above the well floor
 RESERVOIR_MM = 1.0  # takes liquid 1 mm above the reservoir floor
 
 PLATE = "corning_96_wellplate_360ul_flat"   # same plate as the main run
