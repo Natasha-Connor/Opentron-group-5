@@ -49,7 +49,7 @@ def run(protocol: protocol_api.ProtocolContext):
     def mix_small(well):  ## Although, Opentrons have a built-in mix command, we set separate aspirate and dispense rates to avoid splashing and bubbles. 
         # slow up, fast down to mix; last stroke slow so the tip drains
         for i in range(MIX_REPS_T):
-            p20.aspirate(MIX_VOL_TEST, well.bottom(0.3), rate=0.5)
+            p20.aspirate(MIX_VOL_TEST, well.bottom(0.5), rate=0.5)
             p20.dispense(MIX_VOL_TEST, well.bottom(1),
                           rate=0.25 if i == MIX_REPS_T - 1 else 3, push_out=0)
 
