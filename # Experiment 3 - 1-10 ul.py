@@ -5,7 +5,7 @@ from opentrons import protocol_api
 
 metadata = {
     "apiLevel": "2.19",
-    "protocolName": "TeamX iGEM Fluorescein Serial Dilution",
+    "protocolName": "Experiment 3 - small pipetting",
     "author": "Team X",
 }
 
