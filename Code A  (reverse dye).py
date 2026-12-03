@@ -82,8 +82,8 @@ def run(protocol):
     p300.pick_up_tip()                                        # one tip for all the buffer
     for well, vol in clear:                                   # repeat for each well in the list above
         p300.aspirate(vol, reservoir["A7"].bottom(RESERVOIR_MM))   # takes it from reservoir A7
-        p300.dispense(vol, source[well].bottom(7))           # just above where 200 uL will reach
-        p300.blow_out(source[well].top(-2))                        # pushes out the last drop
+        p300.dispense(vol, source[well].top(-3))                   # releases it 4 mm below the rim, no contact
+        p300.blow_out(source[well].top(-3))                        # pushes out the last drop
     p300.drop_tip()                                           # buffer tip in the bin
 
 # 2) Fluorescein into the receiving plate 
@@ -92,8 +92,8 @@ def run(protocol):
     p300.pick_up_tip()                                           # new tip, never touches the buffer
     for well in dye:                                             # repeat for each of the 72 wells
         p300.aspirate(100, reservoir["A1"].bottom(RESERVOIR_MM))  # 100 uL from reservoir A1
-        p300.dispense(vol, source[well].bottom(7))           # just above where 200 uL will reach
-        p300.blow_out(receiving[well].top(-2))                    # pushes out the last drop
+        p300.dispense(100, receiving[well].top(-3))               # releases it 4 mm below the rim, no contact
+        p300.blow_out(receiving[well].top(-3))                    # pushes out the last drop
     p300.drop_tip()                                              # dye tip in the bin
 
 # 3) The experiment
