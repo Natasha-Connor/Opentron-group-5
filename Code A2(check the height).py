@@ -1,13 +1,14 @@
 metadata = {"apiLevel": "2.19"}
 
-# Short height test: water only, one well (slot 1, H1)
+# Short height test: water only. H1 = HIGH, H2 = LOW (plate in slot 1)
 LOW = 4.0           # low dispense height, mm above the well floor
 HIGH = 6.0          # high dispense height, mm above the well floor
 RESERVOIR_MM = 1.0  # takes liquid 1 mm above the reservoir floor
 
-PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"   # same plate as the main run
+PLATE = "corning_96_wellplate_360ul_flat"   # same plate as the main run
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
-TEST_WELL = "H1"
+TESTS = [("H1", "HIGH", HIGH),
+         ("H2", "LOW", LOW)]
 
 
 def run(protocol):
@@ -19,22 +20,23 @@ def run(protocol):
     p20 = protocol.load_instrument("p20_single_gen2", "right", tip_racks=[tips20])
 
     water = reservoir["A7"]
-    well = plate[TEST_WELL]
 
-    # 1) 100 uL water from A7 into H1 (same as the dye fill in the main run)
+    # 1) 100 uL water from A7 into H1 and H2 (one P300 tip)
     p300.pick_up_tip()
-    p300.aspirate(100, water.bottom(RESERVOIR_MM))
-    p300.dispense(100, well.top(-2))
-    p300.blow_out(well.top(-2))
+    for well, _, _ in TESTS:
+        p300.aspirate(100, water.bottom(RESERVOIR_MM))
+        p300.dispense(100, plate[well].top(-2))
+        p300.blow_out(plate[well].top(-2))
     p300.drop_tip()
 
-    # 2) P20: 20 uL from A7 into H1 at LOW, then at HIGH
+    # 2) P20: 20 uL from A7 into H1 at HIGH, then into H2 at LOW (one P20 tip)
     p20.pick_up_tip()
-    for name, height in [("LOW", LOW), ("HIGH", HIGH)]:
+    for well, name, height in TESTS:
         p20.aspirate(20, water.bottom(RESERVOIR_MM), rate=0.4)
-        p20.move_to(well.bottom(height))            # go to the test height and stop there
-        protocol.pause(f"{name} ({height} mm): is the tip touching the water? Resume to dispense.")
-        p20.dispense(20, well.bottom(height))
-        p20.blow_out(well.bottom(height))
-        protocol.pause(f"{name} done. Look at the well, then Resume.")
+        p20.move_to(plate[well].bottom(height))     # go to the test height and stop there
+        protocol.pause(f"{well} {name} ({height} mm): is the tip touching the water? Resume to dispense.")
+        p20.dispense(20, plate[well].bottom(height))
+        p20.blow_out(plate[well].bottom(height))
+        protocol.pause(f"{well} {name} done. Look at the well, then Resume.")
     p20.drop_tip()
+
