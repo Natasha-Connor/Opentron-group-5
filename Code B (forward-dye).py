@@ -88,8 +88,7 @@ def run(protocol):
     p300.drop_tip()                                                     
   
     # 3) The experiment: fluorescein source -> clear-buffer cell-plate wells
-    for run_id, src, wells, height, tips in RUNS:
-                         f"at {height} mm, {tips} tips")
+        for run_id, src, wells, height, tips in RUNS:
         if tips == "Reuse":
             p20.pick_up_tip()                 # Reuse: one tip for all four transfers
         for well in wells:
