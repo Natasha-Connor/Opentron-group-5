@@ -7,7 +7,7 @@ RESERVOIR_MM = 1.0  # takes liquid 1 mm above the reservoir floor
 
 PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"   # same plate as the main run
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
-TESTS = [("H1", "HIGH", HIGH),
+TESTS = [("H1", "HIGH", HIGH), 
          ("H2", "LOW", LOW)]
 
 
