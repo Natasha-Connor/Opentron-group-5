@@ -75,7 +75,7 @@ def run(protocol: protocol_api.ProtocolContext):
     p20.pick_up_tip()
 
     for row in test_wells:
-        for well, vol in zip(test_wells, test_vols):
+        for well, vol in zip(row, test_vols):
             take(20-vol, water, 1.5)
             p20.dispense(20-vol, well.bottom(2))
             p20.blow_out(well.top(-2))
@@ -84,7 +84,7 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # Add dye to each well
     for row in test_wells:
-        for well, vol in zip(test_wells, test_vols):
+        for well, vol in zip(row, test_vols):
 
             if vol == 0:
                 continue
