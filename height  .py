@@ -3,8 +3,8 @@ metadata = {"apiLevel": "2.19"}
 
 # Heights in mm above the well floor.
 CONTACT = 3.0
-LOW = 4.5
-HIGH = 5.5
+LOW = 5
+HIGH = 6
 RESERVOIR_MM = 1  # Aspirate 1 mm above the reservoir floor.
 
 PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
@@ -66,7 +66,7 @@ def run(protocol):
             "Resume and watch how the drop reaches the water."
         )
 
-        p20.dispense(20, target, rate=0.5)
+        p20.dispense(20, target, rate=0.3)
         p20.blow_out(target)
 
         protocol.pause(
