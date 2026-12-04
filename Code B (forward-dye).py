@@ -1,15 +1,15 @@
 metadata = {"apiLevel": "2.19"}
 
 # Pipetting heights
-LOW = 4.5           # low dispense height, mm above the cell-well floor
-HIGH = 5.5          # high dispense height, mm above the cell-well floor
+LOW = 5           # low dispense height, mm above the cell-well floor
+HIGH = 7          # high dispense height, mm above the cell-well floor
 CONTACT = 3.0       # tip-contact control dispense height, mm above the cell-well floor
 RESERVOIR_MM = 1.0  # aspirate from 1.0 mm above the reservoir floor
-PREP_Z = -3         # dispense/blow-out: top(-3) = 3 mm below the well rim
+PREP_Z = -4         # dispense/blow-out: top(-3) = 3 mm below the well rim
 
 # Labware
-SOURCE_PLATE = "corning_96_wellplate_360ul_flat"     # slot 2, fluorescein
-CELL_PLATE = "corning_96_wellplate_360ul_flat"       # slot 1, clear buffer that receives fluorescein (measured)
+SOURCE_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"     # slot 2, fluorescein
+CELL_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"       # slot 1, clear buffer that receives fluorescein (measured)
 RESERVOIR = "4ti0131_12_reservoir_21000ul"           # slot 5, A1 fluorescein, A7 clear buffer
 
 # Preparing volumes (uL)
@@ -64,7 +64,7 @@ EXPECTED_BLANKS = 4
 EXPECTED_REFERENCES = 8
 EXPECTED_RUNS_PER_COMBO = 3            # per height x tip policy
 
-DELIVER_SOURCE_Z = 0.5         # mm above the source (fluorescein) well floor
+DELIVER_SOURCE_Z = 1         # mm above the source (fluorescein) well floor
 DELIVER_ASPIRATE_RATE = 0.4
 DELIVER_DISPENSE_RATE = 0.5
 
