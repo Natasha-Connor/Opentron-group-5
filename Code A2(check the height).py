@@ -1,14 +1,16 @@
 metadata = {"apiLevel": "2.19"}
 
-# Short height test: water only. H1 = HIGH, H2 = LOW (plate in slot 1)
+# Short height test: water only. H1 = HIGH, H2 = LOW, H3 = CONTACT (plate in slot 1)
+CONTACT = 2.0       # contact height, mm above the well floor (tip should sit in the water)
 LOW = 4.5           # low dispense height, mm above the well floor
 HIGH = 5.5          # high dispense height, mm above the well floor
 RESERVOIR_MM = 1.0  # takes liquid 1 mm above the reservoir floor
 
 PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"   # same plate as the main run
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
-TESTS = [("H1", "HIGH", HIGH), 
-         ("H2", "LOW", LOW)]
+TESTS = [("H1", "HIGH", HIGH),
+         ("H2", "LOW", LOW),
+         ("H3", "CONTACT", CONTACT)]
 
 
 def run(protocol):
@@ -21,7 +23,7 @@ def run(protocol):
 
     water = reservoir["A7"]
 
-    # 1) 100 uL water from A7 into H1 and H2 (one P300 tip)
+    # 1) 100 uL water from A7 into H1, H2 and H3 (one P300 tip)
     p300.pick_up_tip()
     for well, _, _ in TESTS:
         p300.aspirate(100, water.bottom(RESERVOIR_MM))
@@ -29,7 +31,7 @@ def run(protocol):
         p300.blow_out(plate[well].top(-2))
     p300.drop_tip()
 
-    # 2) P20: 20 uL from A7 into H1 at HIGH, then into H2 at LOW (one P20 tip)
+    # 2) P20: 20 uL from A7 into H1 (HIGH), H2 (LOW), H3 (CONTACT) (one P20 tip)
     p20.pick_up_tip()
     for well, name, height in TESTS:
         p20.aspirate(20, water.bottom(RESERVOIR_MM), rate=0.4)
@@ -39,4 +41,3 @@ def run(protocol):
         p20.blow_out(plate[well].bottom(height))
         protocol.pause(f"{well} {name} done. Look at the well, then Resume.")
     p20.drop_tip()
-
