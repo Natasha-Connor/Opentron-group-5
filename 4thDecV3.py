@@ -89,7 +89,7 @@ REMOVE_Z = 1.0           # above the cell-well floor when removing medium. Also
                          # sets what stays behind: REMOVE_Z x floor area.
 PREP_FLOOR_Z = 0.5       # above the prep-well floor when drawing complexes. No
                          # cells there, so it can go lower. Jog it once.
-TUBE_FLOOR_Z = 3.0       # above a tube's floor. Higher than the plates on
+TUBE_FLOOR_Z = 1.0       # above a tube's floor. Higher than the plates on
                          # purpose: a tube mouth is only 8.69 mm across, and at
                          # 1 mm the P300's nozzle sits ~3.7 mm down inside the
                          # tube, where the wider body above the nozzle fouls the
@@ -195,7 +195,7 @@ def add_parameters(parameters):
             ("mix_sirna", "Mix after adding siRNA", "Good practice, not crucial")]:
         parameters.add_bool(variable_name=var, display_name=name,
                             description=desc, default=True)
-
+              
 
 def run(protocol: protocol_api.ProtocolContext):
     p = protocol.params
@@ -219,7 +219,7 @@ def run(protocol: protocol_api.ProtocolContext):
     rack300 = protocol.load_labware(TIPS_300, 6)
     module = protocol.load_module(TEMP_MODULE, TUBE_SLOT)
     tubes = module.load_labware(TUBE_RACK)
-    module.set_temperature(TEMP_C)
+    #module.set_temperature(TEMP_C)
     p300 = protocol.load_instrument(P300, P300_MOUNT, tip_racks=[rack300])
     p20 = protocol.load_instrument(P20, P20_MOUNT, tip_racks=[rack20])
 
