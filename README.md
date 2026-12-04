@@ -1,9 +1,9 @@
 #  Genetic manipulation of cells in high-throughput  
 Introduction of genetic material by transfection for in-vitro cell manipulation
 # Authors
-Hyejeong Kang
-Sonam
-Natasha
+- **Hyejeong Kang** 
+- **Sonam** 
+- **Natasha**
 # Table of contents
 # Overview
 This project adapts a manual siRNA transfection workflow for automated use in a 96-well plate on the Opentrons OT-2.
