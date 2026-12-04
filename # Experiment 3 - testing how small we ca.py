@@ -53,19 +53,24 @@ def run(protocol: protocol_api.ProtocolContext):
             p20.dispense(MIX_VOL_TEST, well.bottom(1),
                           rate=0.25 if i == MIX_REPS_T - 1 else 3, push_out=0)
 
-    # 2b - prepare test ratios. adding dye to all
+  # 2b - prepare test ratios. adding water to all
+p20.pick_up_tip()
+
+for well, vol in zip(test_wells, test_vols):
+    take(20-vol, water, 1.5)
+    p20.dispense(20-vol, well.bottom(2))
+    p20.blow_out(well.top(-2))
+
+done_with_tips()
+
+# Add dye to each well
+for well, vol in zip(test_wells, test_vols):
+    if vol == 0:
+        continue
+
     p20.pick_up_tip()
-    for well, vol in zip(plate_test[:11][0], test_vols):
-        take(20-vol, water, 1.5)
-        p20.dispense(20-vol, well.bottom(2))
-        p20.blow_out(well.top(-2))
+    take(vol, dye, 1.5)
+    p20.dispense(vol, well.bottom(2))
+    p20.blow_out(well.top(-2))
+    mix_small(well)
     done_with_tips()
-    for well, vol in zip(plate_test[:11][0], test_vols):
-        if vol == 0:
-            continue
-        p20.pick_up_tip()
-        take(vol, dye, 1.5)
-        p20.dispense(vol, well.bottom(2))
-        p20.blow_out(well.top(-2))
-        mix_small(well)
-        done_with_tips()
