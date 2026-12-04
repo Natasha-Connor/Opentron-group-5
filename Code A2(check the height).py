@@ -1,7 +1,7 @@
 metadata = {"apiLevel": "2.19"}
 
 # Short height test: water only. H1 = HIGH, H2 = LOW, H3 = CONTACT (plate in slot 1)
-CONTACT = 2.0       # contact height, mm above the well floor (tip should sit in the water)
+CONTACT = 3.0       # contact height, mm above the well floor (tip should sit in the water)
 LOW = 4.5           # low dispense height, mm above the well floor
 HIGH = 5.5          # high dispense height, mm above the well floor
 RESERVOIR_MM = 1.0  # takes liquid 1 mm above the reservoir floor
