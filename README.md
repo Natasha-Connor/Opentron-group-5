@@ -31,11 +31,6 @@ The OT-2 dispensed 20 µL of clear buffer from one source well into 4 separate w
 
 
 ## Adapting and Customising the Framework
-fghfht
 
-gyjg
-
-
-### gfdh
 
 
