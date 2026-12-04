@@ -2,7 +2,7 @@ metadata = {"apiLevel": "2.19"}
 #Pipetting height
 LOW = 4.5          # low dispense height, mm above the receiving-well floor
 HIGH = 5.5         # high dispense height, mm above the receiving-well floor 
-POS_CTRL = 4.0     # positive control dispense height, mm above the receiving-well floor
+POS_CTRL = 3.0     # positive control dispense height, mm above the receiving-well floor
 RESERVOIR_MM = 1.0 # takes liquid from the reservoir floor
 
 # Costar 3370 = Corning 96-well flat bottom. Use the BUILT-IN Opentrons definition.
