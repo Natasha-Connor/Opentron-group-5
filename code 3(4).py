@@ -116,6 +116,7 @@ def run(protocol: protocol_api.ProtocolContext):
             p20.pick_up_tip()
             take_20(vol, dye, 1.5)
             p20.dispense(vol, well.bottom(2))
-            p20.blow_out(well.top(-2))
             mix_small(well)
+            p20.blow_out(well.top(-2))
+
             done_with_tips_20()
