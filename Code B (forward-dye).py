@@ -3,7 +3,7 @@ metadata = {"apiLevel": "2.19"}
 # Pipetting heights
 LOW = 4.5           # low dispense height, mm above the cell-well floor
 HIGH = 5.5          # high dispense height, mm above the cell-well floor
-CONTACT = 4.0       # tip-contact control dispense height, mm above the cell-well floor
+CONTACT = 3.0       # tip-contact control dispense height, mm above the cell-well floor
 RESERVOIR_MM = 1.0  # aspirate from 1.0 mm above the reservoir floor
 PREP_Z = -3         # dispense/blow-out: top(-3) = 3 mm below the well rim
 
