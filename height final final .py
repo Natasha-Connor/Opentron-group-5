@@ -3,18 +3,15 @@ metadata = {"apiLevel": "2.19"}
 # Heights in mm above the well floor.
 CONTACT = 3.0
 LOW = 5
-HIGH = 7
-RESERVOIR_MM = 1  # Aspirate 1 mm above the reservoir floor.
+RESERVOIR_MM = 1
 
 PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
 
 TESTS = [
-    ("H1", "HIGH", HIGH),
     ("H2", "LOW", LOW),
     ("H3", "CONTACT", CONTACT),
 ]
-
 
 def run(protocol):
     plate = protocol.load_labware(PLATE, 1, "Test plate")
