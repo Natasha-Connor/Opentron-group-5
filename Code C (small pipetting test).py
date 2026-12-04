@@ -19,6 +19,10 @@ MOUNT = "right"
 MIX_VOL_TEST = 10      # uL
 MIX_REPS_T = 10
 TOUCH_SPEED = 20 
+p20 = protocol.load_instrument("p20_single_gen2", MOUNT, tip_racks=[tiprack])
+p20.flow_rate.aspirate = 94
+p20.flow_rate.dispense = 94
+p20.flow_rate.blow_out = 150
 
 def run(protocol: protocol_api.ProtocolContext):
 
@@ -26,11 +30,6 @@ def run(protocol: protocol_api.ProtocolContext):
     plate_test = protocol.load_labware(PLATE, 2)
     reservoir = protocol.load_labware(RESERVOIR, 3)
     tiprack = protocol.load_labware(TIPS, 4)
-
-    p20 = protocol.load_instrument("p20_single_gen2", MOUNT, tip_racks=[tiprack])
-    p20.flow_rate.aspirate = 94
-    p20.flow_rate.dispense = 94
-    p20.flow_rate.blow_out = 150
 
     dye = reservoir["A1"]          
     water = reservoir["A2"]         
