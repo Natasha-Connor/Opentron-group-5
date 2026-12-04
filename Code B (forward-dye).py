@@ -64,17 +64,21 @@ EXPECTED_BLANKS = 4
 EXPECTED_REFERENCES = 8
 EXPECTED_RUNS_PER_COMBO = 3            # per height x tip policy
 
-DELIVER_SOURCE_Z = 1.0         # mm above the source (fluorescein) well floor
+DELIVER_SOURCE_Z = 0.5         # mm above the source (fluorescein) well floor
 DELIVER_ASPIRATE_RATE = 0.4
-DELIVER_DISPENSE_RATE = 1.0
+DELIVER_DISPENSE_RATE = 0.5
 
 
 def deliver_drop(protocol, pip, source, dest, volume):
-    pip.aspirate(volume, source.bottom(DELIVER_SOURCE_Z),
-                 rate=DELIVER_ASPIRATE_RATE)
+    pip.aspirate(
+        volume,
+        source.bottom(DELIVER_SOURCE_Z),
+        rate=DELIVER_ASPIRATE_RATE,
+    )
+    protocol.delay(seconds=1)
+    pip.touch_tip(source, v_offset=-2, radius=0.8, speed=20)
     pip.dispense(volume, dest, rate=DELIVER_DISPENSE_RATE)
-    pip.blow_out(dest)                                       # blow out at the same dispense position
-
+    pip.blow_out(dest)
 
 def do_runs(protocol, pip, source, cell, runs):
     for run_id, src, wells, height, tips in runs:
