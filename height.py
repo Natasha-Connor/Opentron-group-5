@@ -26,7 +26,7 @@ def run(protocol):
     water = reservoir["A7"]
 
 # Prefill H1–H3 with 100 µL water per well using one P300 tip.
-     p300.pick_up_tip()
+    p300.pick_up_tip()
     for well, _, _ in TESTS:
         p300.aspirate(100, water.bottom(RESERVOIR_MM), rate=0.5)  # slower draw
         protocol.delay(seconds=1)                                 # let the liquid finish coming in
