@@ -4,7 +4,7 @@ metadata = {"apiLevel": "2.19"}
 CONTACT = 3.0
 LOW = 4.5
 HIGH = 5.5
-RESERVOIR_MM = 2  # Aspirate 1 mm above the reservoir floor.
+RESERVOIR_MM = 1  # Aspirate 1 mm above the reservoir floor.
 
 PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
