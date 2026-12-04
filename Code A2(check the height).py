@@ -4,7 +4,7 @@ metadata = {"apiLevel": "2.19"}
 CONTACT = 3.0
 LOW = 4.5
 HIGH = 5.5
-RESERVOIR_MM = 0.5  # Aspirate 1 mm above the reservoir floor.
+RESERVOIR_MM = 2  # Aspirate 1 mm above the reservoir floor.
 
 PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
@@ -26,12 +26,13 @@ def run(protocol):
     water = reservoir["A7"]
 
 # Prefill H1–H3 with 100 µL water per well using one P300 tip.
-    p300.pick_up_tip()
+     p300.pick_up_tip()
     for well, _, _ in TESTS:
-        target = plate[well].top(-3)
-        p300.aspirate(100, water.bottom(RESERVOIR_MM))
-        p300.dispense(100, target)
-        p300.blow_out(target)
+        p300.aspirate(100, water.bottom(RESERVOIR_MM), rate=0.5)  # slower draw
+        protocol.delay(seconds=1)                                 # let the liquid finish coming in
+        p300.move_to(water.top(), speed=20)                       # lift out slowly (mm/s)
+        p300.dispense(100, plate[well].top(-2))
+        p300.blow_out(plate[well].top(-2))
     p300.drop_tip()
 
 # Dispense 20 µL at each test height using one P20 tip.
