@@ -127,6 +127,7 @@ P300_MIN, P300_CAP = 20.0, 299.5
 
 # ---- Speeds -------------------------------------------------------------------
 # Multipliers on the pipette's default flow rate, not uL/s.
+# deafault 7.56
 ASPIRATE_RATE = 0.4      # a careful draw
 BULK_RATE = 1.0          # medium: full speed
 GENTLE_RATE = 0.3        # mixing lipid and complexes: speed shears them
