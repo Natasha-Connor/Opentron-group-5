@@ -1,31 +1,3 @@
-"""
-siRNA transfection - OT-2, 96-well
-Team X, MRes SSB Opentrons Hackathon 2026. Client: Maria Weinert, Skene lab.
-Pipettes: P300 single (left mount), P20 single (right mount).
-
-WHAT THE ROBOT DOES
-  0. Medium change, column by column (here only if MEDIUM_CHANGE_FIRST).
-  1. P300: Opti-MEM into each prep well and into the master-mix tube.
-  2. P20:  siRNA / scrambled / water into each prep well. Fresh tip each.
-  3. P20:  neat Lipofectamine into the master mix. P300 mixes it. Stand.
-  4. P300: master mix into each prep well and mix. These are the complexes.
-  5. Incubate. If the medium change was not done in step 0, it happens here.
-  6. P20:  one drop of complex per well, released above the rim, so the tip
-           never touches the cells. One tip per condition.
-
-NOT AUTOMATED: cell plating, the 16 h medium change, the 24-96 h incubation.
-
-HOW THIS FILE IS LAID OUT
-  Part 1  Settings      constants, the same for every run
-  Part 2  Questions     what the Opentrons App asks before the run
-  Part 3  Deck          labware, module and pipettes into their slots
-  Part 4  Plan          conditions, plate map, every volume
-  Part 5  Preflight     refuse a run that cannot work, before touching cells
-  Part 6  Bench sheet   what to load where, printed at the start
-  Part 7  Helpers       how to travel, draw, dispense, mix, change medium
-  Part 8  Run           steps 0-6: the only part that moves the robot
-"""
-
 import math
 from opentrons import protocol_api
 
@@ -34,7 +6,6 @@ metadata = {
     "protocolName": "siRNA transfection, 96-well high throughput (P300 + P20)",
     "author": "Team X, MRes SSB 2026",
 }
-
 
 # =============================================================================
 # PART 1 - SETTINGS
@@ -65,6 +36,7 @@ P20, P20_MOUNT = "p20_single_gen2", "right"
 #   rows B, C  the twelve targeting siRNAs, B1 = siRNA-01
 #   row D      free (so are A5, A6). At 12 siRNAs the master mix stays under
 #              869 uL, so the one tube A2 holds it.
+
 TUBE_LIPO, TUBE_MIX, TUBE_WATER, TUBE_SCRAMBLED = "A1", "A2", "A3", "A4"
 SIRNA_POSITIONS = ["%s%d" % (r, i) for r in "BC" for i in range(1, 7)]
 
@@ -110,7 +82,8 @@ RESERVOIR_MIN_DEPTH = 3.0    # least depth left in a reservoir channel
 # could fly into it. Every move from one labware to another rises to SAFE_Z
 # first. 140 clears the block by 10.6 mm and stays under the 147 mm ceiling
 # (above that the API refuses the move). Re-check if you add taller labware.
-SAFE_Z = 140.0
+
+SAFE_Z = 150.0
 
 # ---- Volumes (uL) ---------------------------------------------------------------
 EXCESS = 1.15            # make 15 % more than needed: the last drop never comes out
