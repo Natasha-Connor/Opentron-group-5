@@ -23,19 +23,17 @@ p20 = protocol.load_instrument("p20_single_gen2", MOUNT, tip_racks=[tiprack])
 p20.flow_rate.aspirate = 94
 p20.flow_rate.dispense = 94
 p20.flow_rate.blow_out = 150
+# Labware: plate slot 1, reservoir slot 2, tips slot 4
+plate_test = protocol.load_labware(PLATE, 2)
+reservoir = protocol.load_labware(RESERVOIR, 3)
+tiprack = protocol.load_labware(TIPS, 4)
+
+dye = reservoir["A1"]          
+water = reservoir["A2"]         
+test_vols = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+test_wells = plate_test.rows()[0][:11]
 
 def run(protocol: protocol_api.ProtocolContext):
-
-    # Labware: plate slot 1, reservoir slot 2, tips slot 4
-    plate_test = protocol.load_labware(PLATE, 2)
-    reservoir = protocol.load_labware(RESERVOIR, 3)
-    tiprack = protocol.load_labware(TIPS, 4)
-
-    dye = reservoir["A1"]          
-    water = reservoir["A2"]         
-    test_vols = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    test_wells = plate_test.rows()[0][:11]
-
 
     def done_with_tips():     # drop or return tips depending on DRY_RUN
         p20.return_tip() if DRY_RUN else p20.drop_tip()
