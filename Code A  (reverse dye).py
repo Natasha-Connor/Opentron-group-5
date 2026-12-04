@@ -37,17 +37,18 @@ POSITIVE_CONTROLS = [("A5", ["A9", "A10", "A11", "A12"]),  # buffer source A5 ->
                      ("D5", ["D9", "D10", "D11", "D12"])]  # buffer source D5 -> receiving fluorescein D9-D12
 BLANKS = ["A4", "B4"]   # negative control 
 
-DELIVER_SOURCE_Z = 1.0         # mm above the source (prep) well floor
-DELIVER_ASPIRATE_RATE = 0.4    # x default flow rate
-DELIVER_DISPENSE_RATE = 1.0    # x default flow rate
+DELIVER_SOURCE_Z = 0.5
+DELIVER_ASPIRATE_RATE = 0.4
+DELIVER_DISPENSE_RATE = 0.5
 
-
-def deliver_drop(protocol, pip, source, dest, volume):
-    pip.aspirate(volume, source.bottom(DELIVER_SOURCE_Z),
-                 rate=DELIVER_ASPIRATE_RATE)                
-    pip.dispense(volume, dest, rate=DELIVER_DISPENSE_RATE)  
-     pip.blow_out(dest.labware.as_well().top(-3))            # blow out 3 mm below the rim, above the                                 
-
+def deliver_drop(protocol, pip, source_well, receiving_well, height, volume):  # Take the receiving well and height separately
+    pip.aspirate(volume, source_well.bottom(DELIVER_SOURCE_Z),
+                 rate=DELIVER_ASPIRATE_RATE)
+    protocol.delay(seconds=1)  # Added a 1-second wait after aspiration
+    pip.touch_tip(source_well, v_offset=-2, radius=0.8, speed=20)  # Added a touch to the clear source-well wall
+    pip.dispense(volume, receiving_well.bottom(height),
+                 rate=DELIVER_DISPENSE_RATE)  # Apply the receiving height here and dispense at half speed
+    pip.blow_out(receiving_well.top(-3))  # Fixed indentation and kept blow-out 3 mm below the receiving-well rim       
 
 def check_wells_distinct(protocol, plate, name):
     """Stop the run if two wells sit at the same x/y (broken labware definition).""" 
@@ -63,7 +64,6 @@ def check_wells_distinct(protocol, plate, name):
     f, l = first.top().point, last.top().point
     protocol.comment(f"{name}: {first.well_name} at x={f.x:.1f} y={f.y:.1f}, "
                      f"{last.well_name} at x={l.x:.1f} y={l.y:.1f}")
-
 
 def run(protocol):                                                    
     receiving = protocol.load_labware(RECEIVING_PLATE, 1, "Receiving (fluorescein)")  # slot 1: fluorescin
@@ -98,24 +98,22 @@ def run(protocol):
         p300.blow_out(receiving[well].top(-3))                    # pushes out the last drop
     p300.drop_tip()                                              # dye tip in the bin
 
-# 3) The experiment
-    for run_id, src, wells, height, tips in RUNS:             # take one line of RUNS at a time
-        if tips == "Reuse":
-            p20.pick_up_tip()                 # Reuse: one tip for all four wells
-        for well in wells:                    # four transfers, one per receiving well
-            if tips == "Fresh":
-                p20.pick_up_tip()             # Fresh: new tip for every well
-            deliver_drop(protocol, p20, source[src],
-                         receiving[well].bottom(height), 20)   # 20 uL from source to well, at LOW or HIGH
-            if tips == "Fresh":
-                p20.drop_tip()                # Fresh: bin the tip after each well
-        if tips == "Reuse":
-            p20.drop_tip()                    # Reuse: bin the tip after all four wells
-
-    # 4) positive controls (A5 -> A9-A12, B5 -> B9-B12, C5 -> C9-C12, D5 -> D9-D12)
-    for src, wells in POSITIVE_CONTROLS:                   # A5, B5, C5, then D5
-        p20.pick_up_tip()                                  # one tip for all four wells
+# 3) The experiment at 4.5 and 5.5 mm
+    for run_id, src, wells, height, tips in RUNS:
+        if tips == "Reuse":   # Reuse: one tip for all four wells
+            p20.pick_up_tip() 
         for well in wells:
-            deliver_drop(protocol, p20, source[src],
-                         receiving[well].bottom(POS_CTRL), 20)  # 20 uL at 4.0 mm, back to the same clear source each time
-        p20.drop_tip()                                          # bin the tip
+            if tips == "Fresh":
+                p20.pick_up_tip() # Fresh: new tip for every well
+            deliver_drop(protocol, p20, source[src], receiving[well], height, 20) # Transfer 20 uL from the clear source into fluorescein at LOW or HIGH
+            if tips == "Fresh":
+                p20.drop_tip() # Fresh: bin the tip after each well
+        if tips == "Reuse":
+            p20.drop_tip()  # Reuse: bin the tip after all four wells
+
+    # 4) Positive controls at 3.0 mm
+    for src, wells in POSITIVE_CONTROLS:
+        p20.pick_up_tip() # One tip for all four transfers in this control
+        for well in wells: # Return to the same clear source for each transfer
+            deliver_drop(protocol, p20, source[src], receiving[well], POS_CTRL, 20) # Transfer 20 uL at the 3.0 mm tip-contact height
+        p20.drop_tip() # Bin the tip after all four control wells
