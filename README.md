@@ -8,7 +8,7 @@ Introduction of genetic material by transfection for in-vitro cell manipulation
 # Overview
 This project adapts a siRNA transfection workflow for automated use in a 96-well plate on the Opentrons OT-2. The volumes are scaled down tenfold while keeping the concentration. Each well contains 100 µL of culture medium and receives 20 µL of siRNA-Lipofectamine complex mixture.
 
-The 10 µM siRNA solution and Lipofectamine were diluted separately in Opti-MEM at a volume ratio of 1:50. The two solutions were combined in equal volumes and incubated for 20 min at room temperature. 20 µL of the siRNA–Lipofectamine solution was added to each well containing 100 µL of culture medium.
+The 10 µM siRNA solution and Lipofectamine were diluted separately in Opti-MEM at a volume ratio of 1:50. The two solutions were combined in equal volumes and incubated for 20 min at room temperature. 20 µL of the siRNA-Lipofectamine solution was added to each well containing 100 µL of culture medium for transfection.
 
 # Optimisation Workflow
 ## Dispense Height and Tip Reuse (Code B)
