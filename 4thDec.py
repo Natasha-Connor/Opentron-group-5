@@ -89,6 +89,14 @@ REMOVE_Z = 1.0           # above the cell-well floor when removing medium. Also
                          # sets what stays behind: REMOVE_Z x floor area.
 PREP_FLOOR_Z = 0.5       # above the prep-well floor when drawing complexes. No
                          # cells there, so it can go lower. Jog it once.
+TUBE_FLOOR_Z = 3.0       # above a tube's floor. Higher than the plates on
+                         # purpose: a tube mouth is only 8.69 mm across, and at
+                         # 1 mm the P300's nozzle sits ~3.7 mm down inside the
+                         # tube, where the wider body above the nozzle fouls the
+                         # block. Raising it lifts the nozzle by the same amount.
+                         # The shallowest tube in the run (Lipofectamine, 17.6 uL
+                         # after its draw) stands about 6.5 mm, so the tip still
+                         # reaches liquid here with room to spare.
 MIN_Z = 1.0              # lowest aim anywhere else
 SUBMERGE = 2.0           # how far under the liquid surface the tip aims
 DISPENSE_FROM_TOP = -2.0     # just inside the rim, for medium added from above
@@ -205,7 +213,7 @@ def run(protocol: protocol_api.ProtocolContext):
     rack300 = protocol.load_labware(TIPS_300, 6)
     module = protocol.load_module(TEMP_MODULE, TUBE_SLOT)
     tubes = module.load_labware(TUBE_RACK)
-    module.set_temperature(TEMP_C)
+  ##module.set_temperature(TEMP_C)
     p300 = protocol.load_instrument(P300, P300_MOUNT, tip_racks=[rack300])
     p20 = protocol.load_instrument(P20, P20_MOUNT, tip_racks=[rack20])
 
@@ -522,8 +530,9 @@ def run(protocol: protocol_api.ProtocolContext):
         return flat_z(ul, res_area)
 
     def tube_z(ul):
-        """Tubes: always 1 mm off the floor. Works for any tube shape."""
-        return MIN_Z
+        """Tubes: always TUBE_FLOOR_Z off the floor, whatever the tube holds.
+        One fixed height works for any tube shape."""
+        return TUBE_FLOOR_Z
 
     def floor_z(ul):
         """Complexes: always drawn from the floor of the prep well."""
@@ -587,7 +596,8 @@ def run(protocol: protocol_api.ProtocolContext):
 
     # ---- Mixing -------------------------------------------------------------------
     def mix_well(pip, w, z, pre_complex):
-        """Draw from the floor, return under the surface, slowly."""
+        """Draw from the vessel's own floor height, return under the surface,
+        slowly. z(0) is that floor: MIN_Z in a plate, TUBE_FLOOR_Z in a tube."""
         vol = level[w]
         stroke = min(vol * 0.5, (pip.max_volume - 0.5) * 0.8)
         if stroke < 1.0:
@@ -596,7 +606,7 @@ def run(protocol: protocol_api.ProtocolContext):
         strokes = min(most, max(MIX_MIN, int(math.ceil(passes * vol / stroke))))
         hop(pip, w)
         for _ in range(strokes):
-            pip.aspirate(stroke, w.bottom(MIN_Z), rate=GENTLE_RATE)
+            pip.aspirate(stroke, w.bottom(z(0)), rate=GENTLE_RATE)
             pip.dispense(stroke, w.bottom(z(level[w])), rate=GENTLE_RATE, push_out=0)
 
     # ---- Medium change ------------------------------------------------------------
