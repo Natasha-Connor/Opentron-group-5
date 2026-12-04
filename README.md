@@ -6,12 +6,13 @@ Introduction of genetic material by transfection for in-vitro cell manipulation
 - **Natasha**
 # Table of contents
 # Overview
-This project adapts a siRNA transfection workflow for automated use in a 96-well plate on the Opentrons OT-2. The volumes are scaled down tenfold while keeping the concentration. Each well contains 100 µL of culture medium and receives 20 µL of siRNA–Lipofectamine complex mixture.
+This project adapts a siRNA transfection workflow for automated use in a 96-well plate on the Opentrons OT-2. The volumes are scaled down tenfold while keeping the concentration. Each well contains 100 µL of culture medium and receives 20 µL of siRNA-Lipofectamine complex mixture.
 
-The 10 µM siRNA working solution and Lipofectamine are diluted separately in Opti-MEM. The scaled recipe uses the equivalent of 0.2 µL of each reagent in 10 µL of Opti-MEM at a reagent-to-medium volume ratio of 1:50. The two solutions were combined in equal volumes and incubated for 20 min at room temperature. A 20 µL aliquot of the resulting siRNA-Lipofectamine complex suspension was added to each well containing 100 µL of culture medium.
+The 10 µM siRNA solution and Lipofectamine were diluted separately in Opti-MEM at a volume ratio of 1:50. The two solutions were combined in equal volumes and incubated for 20 min at room temperature. 20 µL of the siRNA–Lipofectamine solution was added to each well containing 100 µL of culture medium.
 
 # Optimisation Workflow
 ## Dispense Height and Tip Reuse (Code B)
+
 Dr Maria Weinert observed that when the same tip is used to dispense repeatedly from a shared source, the siRNA-Lipofectamine mixture can coat the outside of the tip. By around the 4th dispense, liquid can spread up the tip and change how the drop forms, making delivery inconsistent. During manual pipetting, she can see when a drop does not release cleanly, so she touches the tip to the culture medium and then discards it. 
 
 We compared 2 dispense heights, 4.5 mm and 5.5 mm. Dispensing from above the medium can lead to inconsistent delivery, especially when the same tip is reused. At both selected heights, the hanging drop could merge directly with the receiving liquid before detaching, while the pipette tip stayed above the surface. This also reduced the risk of medium carryback. This tested if delivery remained consistent across 4 consecutive dispenses at each height with fresh and reused tips.
