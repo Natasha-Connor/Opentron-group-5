@@ -7,6 +7,7 @@ metadata = {
     "author": "Team X, MRes SSB 2026",
 }
 
+
 # =============================================================================
 # PART 1 - SETTINGS
 # =============================================================================
@@ -36,7 +37,6 @@ P20, P20_MOUNT = "p20_single_gen2", "right"
 #   rows B, C  the twelve targeting siRNAs, B1 = siRNA-01
 #   row D      free (so are A5, A6). At 12 siRNAs the master mix stays under
 #              869 uL, so the one tube A2 holds it.
-
 TUBE_LIPO, TUBE_MIX, TUBE_WATER, TUBE_SCRAMBLED = "A1", "A2", "A3", "A4"
 SIRNA_POSITIONS = ["%s%d" % (r, i) for r in "BC" for i in range(1, 7)]
 
@@ -82,8 +82,7 @@ RESERVOIR_MIN_DEPTH = 3.0    # least depth left in a reservoir channel
 # could fly into it. Every move from one labware to another rises to SAFE_Z
 # first. 140 clears the block by 10.6 mm and stays under the 147 mm ceiling
 # (above that the API refuses the move). Re-check if you add taller labware.
-
-SAFE_Z = 150.0
+SAFE_Z = 140.0
 
 # ---- Volumes (uL) ---------------------------------------------------------------
 EXCESS = 1.15            # make 15 % more than needed: the last drop never comes out
