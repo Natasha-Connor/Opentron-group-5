@@ -24,6 +24,7 @@ def run(protocol):
     p20 = protocol.load_instrument("p20_single_gen2", "right", tip_racks=[tips20])
 
     water = reservoir["A7"]
+    dye = reservoir["A1"]
 
 # Prefill H1–H3 with 100 µL water per well using one P300 tip.
      p300.pick_up_tip()
@@ -35,17 +36,17 @@ def run(protocol):
         p300.blow_out(plate[well].top(-2))
     p300.drop_tip()
 
-# Dispense 20 µL at each test height using one P20 tip.
+# Dispense 20 µL dye at each test height using one P20 tip.
     p20.pick_up_tip()
     for well, name, height in TESTS:
         target = plate[well].bottom(height)
-        p20.aspirate(20, water.bottom(RESERVOIR_MM), rate=0.4)
+        p20.aspirate(20, dye.bottom(RESERVOIR_MM), rate=0.4)
         p20.move_to(target)
         protocol.pause(
             f"{well} {name} ({height} mm): Is the tip touching the water? "
             "Resume and watch how the drop reaches the water."
         )
-        p20.dispense(20, target, rate=0.3)
+        p20.dispense(20, target, rate=0.5)
         p20.blow_out(target)
         protocol.pause(f"{well} done. Inspect the well, then resume.")
     p20.drop_tip()
