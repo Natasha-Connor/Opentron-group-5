@@ -1,9 +1,9 @@
 metadata = {"apiLevel": "2.19"}
 #Pipetting height
-LOW = 4.5          # low dispense height, mm above the receiving-well floor
-HIGH = 5.5         # high dispense height, mm above the receiving-well floor
+LOW = 5          # low dispense height, mm above the receiving-well floor
+HIGH = 6        # high dispense height, mm above the receiving-well floor
 POS_CTRL = 3.0     # positive control dispense height, mm above the receiving-well floor
-RESERVOIR_MM = 1.0 # takes liquid from the reservoir floor
+RESERVOIR_MM = 2 # takes liquid from the reservoir floor
 
 # Costar 3370 = Corning 96-well flat bottom. Use the BUILT-IN Opentrons definition.
 # (The custom "costar3370..._200ul" definition sent every well to the same spot.)
@@ -43,7 +43,7 @@ POSITIVE_CONTROLS = [("A5", ["A9", "A10", "A11", "A12"], "Reuse"),  # run 17: bu
                      ("H5", ["H9", "H10", "H11", "H12"], "Fresh")]  # run 24: buffer H5 -> fluorescein H9-H12
 BLANKS = ["A4", "B4"]   # negative control
 
-DELIVER_SOURCE_Z = 0.5
+DELIVER_SOURCE_Z = 1
 DELIVER_ASPIRATE_RATE = 0.4
 DELIVER_DISPENSE_RATE = 0.5
 
@@ -54,7 +54,7 @@ def deliver_drop(protocol, pip, source_well, receiving_well, height, volume):  #
     pip.touch_tip(source_well, v_offset=-2, radius=0.8, speed=20)  # Added a touch to the clear source-well wall
     pip.dispense(volume, receiving_well.bottom(height),
                  rate=DELIVER_DISPENSE_RATE)  # Apply the receiving height here and dispense at half speed
-    pip.blow_out(receiving_well.top(-3))  # Fixed indentation and kept blow-out 3 mm below the receiving-well rim
+    pip.blow_out(receiving_well.top(-4))  # Fixed indentation and kept blow-out 3 mm below the receiving-well rim
 
 def check_wells_distinct(protocol, plate, name):
     """Stop the run if two wells sit at the same x/y (broken labware definition)."""
@@ -90,8 +90,8 @@ def run(protocol):
     p300.pick_up_tip()                                        # one tip for all the buffer
     for well, vol in clear:                                   # repeat for each well in the list above
         p300.aspirate(vol, reservoir["A7"].bottom(RESERVOIR_MM))   # takes it from reservoir A7
-        p300.dispense(vol, source[well].top(-3))                   # releases it 3 mm below the rim, no contact
-        p300.blow_out(source[well].top(-3))                        # pushes out the last drop
+        p300.dispense(vol, source[well].top(-4))                   # releases it 3 mm below the rim, no contact
+        p300.blow_out(source[well].top(-4))                        # pushes out the last drop
     p300.drop_tip()                                           # buffer tip in the bin
 
 # 2) Fluorescein into the receiving plate
@@ -100,8 +100,8 @@ def run(protocol):
     p300.pick_up_tip()                                              # new tip, never touches the buffer
     for well in dye:                                                # repeat for each of the 96 wells
         p300.aspirate(100, reservoir["A1"].bottom(RESERVOIR_MM))  # 100 uL from reservoir A1
-        p300.dispense(100, receiving[well].top(-3))               # releases it 3 mm below the rim, no contact
-        p300.blow_out(receiving[well].top(-3))                    # pushes out the last drop
+        p300.dispense(100, receiving[well].top(-4))               # releases it 3 mm below the rim, no contact
+        p300.blow_out(receiving[well].top(-4))                    # pushes out the last drop
     p300.drop_tip()                                                 # dye tip in the bin
 
 # 3) The experiment at 4.5 and 5.5 mm
