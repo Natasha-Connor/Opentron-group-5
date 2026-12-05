@@ -1,10 +1,10 @@
 #  Pseudocode - Genetic manipulation of cells in high-throughput  
 Code -
 Code -
-## Code A - Forward-Dye Delivery Test
+## Code B - Forward-Dye Delivery Test
 **Purpose**
 
-Compare fluorescein delivery across four 20 µL transfers using fresh or reused tips at 5 and 6 mm above the receiving-well floor. Run tip-contact at 3 mm for positive controls.
+Compare fluorescein delivery across four 20 µL transfers using fresh or reused tips at 5 and 6 mm above the receiving well floor. Run tip-contact at 3 mm for positive controls.
 
 **Inputs**
 
@@ -84,27 +84,84 @@ PROCEDURE execute_runs(run_list):
 
 END PROCEDURE
 ```
+## Code A - Reverse-Dye Carryback Test
 
-# Optimisation Workflow
-### 1. Dispense Height and Tip Reuse (Code B)
+**Purpose**
 
-Dr Maria Weinert observed that when the same tip is used to dispense repeatedly from a shared source, the siRNA-Lipofectamine mixture can coat the outside of the tip. By around the 4th dispense, liquid can spread up the tip and change how the drop forms, making delivery inconsistent. During manual pipetting, she can see when a drop does not release cleanly, so she touches the tip to the culture medium and then discards it. 
+Test if fluorescein is carried back into a clear buffer source well during four 20 µL transfers. Compare fresh and reused P20 tips at dispense heights of 5 and 6 mm, with tip-contact positive controls at 3 mm.
 
-We compared 2 dispense heights, 4.5 mm and 5.5 mm. Dispensing from above the medium can lead to inconsistent delivery, especially when the same tip is reused. At both selected heights, the hanging drop could merge directly with the receiving liquid before detaching, while the pipette tip stayed above the surface. This also reduced the risk of medium carryback. This tested if delivery remained consistent across 4 consecutive dispenses at each height with fresh and reused tips.
+**Inputs**
 
-All heights are measured from the well floor.
-- **5.5 mm** — The 20 µL dispense formed approximately two larger drops.
-- **4.5 mm** — The first small drop detached before reaching the liquid. Later drops merged with the surface as the liquid level rose. Lowering the tip further risked submerging it.
-- **3.0 mm (tip-contact control)** — The tip contacted the receiving liquid.
+- `RUNS`, which defines 16 main runs with four replicates per height and tip-policy combination.
+- `POSITIVE_CONTROLS`, which defines eight runs at 3 mm with four replicates per tip policy.
+- A reservoir with fluorescein in A1 and clear buffer in A7.
+- Two 96-well plates, a P300 for plate preparation, and a P20 for the transfers.
 
-At each height, the OT-2 dispensed fluorescein into 4 consecutive wells containing buffer to model transfection into wells containing cell culture medium. A fresh tip for each dispense was compared with one tip reused across all 4 wells. Fluorescence was measured in each receiving well to determine if the 4th dispense delivered less dye or was more variable when the tip was reused, and which height gave more consistent delivery. The aim was to identify when tip reuse gave consistent delivery or if fresh tips were better.
+**Outputs**
 
-### 2. Medium Carryback (Code B)
-This tested if liquid from the receiving wells was carried back into the source well when the same tip was reused to dispense the same siRNA–Lipofectamine mixture into multiple wells. At 4.5 and 5.5 mm, the hanging drop could merge with the receiving liquid while the tip stayed above the surface. This allowed us to test if contact between the drop and the liquid could lead to carryback to the source wells. The 3.0 mm positive control modelled direct contact between the tip and the culture medium before the tip returned to aspirate more siRNA-Lipofectamine mixture. Even small volumes of culture medium carried back over repeated transfers could accumulate in the source well, potentially diluting the siRNA-Lipofectamine mixture and reducing the amount of siRNA delivered to later wells.
+- A source plate with 24 buffer wells for carryback measurement and 2 buffer only blanks in A4 and B4.
+- A receiving plate with 96 wells, each prefilled with 100 µL fluorescein and assigned one 20 µL buffer transfer.
 
-The OT-2 dispensed 20 µL of clear buffer from one source well into 4 separate wells containing 100 µL of fluorescein each. Fluorescence was measured in the initially clear source wells after the 4 transfers. A4 and B4 had only buffers, which served as blanks.
+**Pseudocode**
+
+```text
+BEGIN run(protocol):
+
+  LOAD receiving plate in slot 1 and source plate in slot 2
+  LOAD P20 tip rack in slot 3, reservoir in slot 5, and P300 tip rack in slot 6
+  LOAD P300 on the left mount and P20 on the right mount
+
+  CHECK that each well within each plate or reservoir has distinct XY coordinates
+      after rounding to 0.1 mm
+  STOP if any coordinates are duplicated within a labware item
+
+  PICK UP one P300 tip for buffer
+  FOR each of the 24 run source wells and the two blanks:
+      SET fill volume to 200 µL for a run source well or 120 µL for a blank
+      ASPIRATE buffer from reservoir A7 at 2 mm above the reservoir floor
+      DISPENSE into the source plate at 4 mm below the well rim
+      BLOW OUT at the same position
+  DISCARD tip
+
+  PICK UP a new P300 tip for fluorescein
+  FOR each of the 96 receiving wells:
+      ASPIRATE 100 µL fluorescein from reservoir A1
+          at 2 mm above the reservoir floor
+      DISPENSE into the receiving plate at 4 mm below the well rim
+      BLOW OUT at the same position
+  DISCARD tip
+
+  EXECUTE main runs 1–16 at their assigned heights of 5 or 6 mm
+  EXECUTE positive-control runs 17–24 at 3 mm
+
+END
 
 
-## Adapting and Customising the Framework
+PROCEDURE execute_runs(run_list):
+
+  FOR each run in run_list:
+      IF tip policy is Reuse:
+          PICK UP one P20 tip for all four transfers
+
+      FOR each of the four receiving wells in the listed order:
+          IF tip policy is Fresh:
+              PICK UP a new P20 tip
+
+          ASPIRATE 20 µL from the same buffer source well for this run
+              at 1 mm above the source-well floor
+              and 0.4 × the default aspiration rate
+          TOUCH TIP in the source well using offset −2 mm, radius 0.8, and speed 20 mm/s
+          DISPENSE into the fluorescein receiving well at the assigned height
+              above the well floor and 0.5 × the default dispense rate
+          BLOW OUT at 4 mm below the receiving-well rim
+
+          IF tip policy is Fresh:
+              DISCARD the tip after this transfer
+
+      IF tip policy is Reuse:
+          DISCARD the tip after the fourth transfer
+
+END PROCEDURE
+```
 
 
