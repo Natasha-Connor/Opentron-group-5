@@ -75,7 +75,6 @@ def deliver_drop(protocol, pip, source, dest, volume):
         source.bottom(DELIVER_SOURCE_Z),
         rate=DELIVER_ASPIRATE_RATE,
     )
-    protocol.delay(seconds=1)
     pip.touch_tip(source, v_offset=-2, radius=0.8, speed=20)
     pip.dispense(volume, dest, rate=DELIVER_DISPENSE_RATE)
     pip.blow_out(dest)
