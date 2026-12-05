@@ -2,10 +2,10 @@ metadata = {"apiLevel": "2.19"}
 
 # Pipetting heights
 LOW = 5           # low dispense height, mm above the cell-well floor
-HIGH = 7          # high dispense height, mm above the cell-well floor
+HIGH = 6          # high dispense height, mm above the cell-well floor
 CONTACT = 3.0       # tip-contact control dispense height, mm above the cell-well floor
-RESERVOIR_MM = 1.0  # aspirate from 1.0 mm above the reservoir floor
-PREP_Z = -4         # dispense/blow-out: top(-3) = 3 mm below the well rim
+RESERVOIR_MM = 2  # aspirate from 1.0 mm above the reservoir floor
+PREP_Z = -4         # dispense/blow-out: top(-3) = 4 mm below the well rim
 
 # Labware
 SOURCE_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"     # slot 2, fluorescein
@@ -23,7 +23,7 @@ TRANSFER_UL = 20
 # into 4 buffer cell-plate wells (dispense positions 1-4).
 # (run_id, source_well_plate, cell_well_plate, height_mm, tip_policy)
 
-# Main runs (4.5 mm and 5.5 mm): 12 runs, 48 cell-plate wells (A1-F8)
+# Main runs ( 5 mm and 6 mm): 12 runs, 48 cell-plate wells (A1-F8)
 RUNS = [
     ( 1, "A1", ["A1", "A2", "A3", "A4"], LOW , "Fresh"),    # row A: LOW
     ( 2, "A2", ["A5", "A6", "A7", "A8"], LOW , "Reuse"),
@@ -157,7 +157,7 @@ def run(protocol):
     buffer_fill += [(w, BLANK_BUFFER_UL) for w in BLANKS]                  # 4 wells, E9-E12 blanks
     p300.pick_up_tip()
     for well, vol in buffer_fill:
-        p300.aspirate(vol, reservoir["A7"].bottom(RESERVOIR_MM))           # from reservoir A7
+        p300.aspirate(vol, reservoir["A7"].bottom(RESERVOIR_MM),rate=0.5)           # from reservoir A7
         p300.dispense(vol, cell[well].top(PREP_Z))                         # 3 mm below the rim
         p300.blow_out(cell[well].top(PREP_Z))
     p300.drop_tip()
