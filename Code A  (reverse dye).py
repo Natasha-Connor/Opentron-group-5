@@ -50,7 +50,6 @@ DELIVER_DISPENSE_RATE = 0.5
 def deliver_drop(protocol, pip, source_well, receiving_well, height, volume):  # Take the receiving well and height separately
     pip.aspirate(volume, source_well.bottom(DELIVER_SOURCE_Z),
                  rate=DELIVER_ASPIRATE_RATE)
-    protocol.delay(seconds=1)  # Added a 1-second wait after aspiration
     pip.touch_tip(source_well, v_offset=-2, radius=0.8, speed=20)  # Added a touch to the clear source-well wall
     pip.dispense(volume, receiving_well.bottom(height),
                  rate=DELIVER_DISPENSE_RATE)  # Apply the receiving height here and dispense at half speed
