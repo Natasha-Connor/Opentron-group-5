@@ -1,12 +1,10 @@
 #  Pseudocode - Genetic manipulation of cells in high-throughput  
 Code -
 Code -
-# Code A - 
-## Forward-Dye Delivery Test – OT-2 Execution Script
-
+## Code A - Forward-Dye Delivery Test
 **Purpose**
 
-Compare fluorescein delivery across four successive 20 µL transfers using fresh or reused tips at 5 and 6 mm above the receiving-well floor. Run tip-contact controls at 3 mm.
+Compare fluorescein delivery across four 20 µL transfers using fresh or reused tips at 5 and 6 mm above the receiving-well floor. Run tip-contact at 3 mm for positive controls.
 
 **Inputs**
 
@@ -16,7 +14,7 @@ Compare fluorescein delivery across four successive 20 µL transfers using fresh
 
 **Outputs**
 
-- A receiving plate with 72 assay wells, each receiving 100 µL buffer and a nominal 20 µL fluorescein transfer.
+- A receiving plate with 72 assay wells, each receiving 100 µL buffer and a 20 µL fluorescein transfer.
 - Four buffer-only blanks in E9–E12, each containing 120 µL buffer.
 - Eight reserved reference wells in F9–F12 and G9–G12 for manual preparation with 100 µL buffer and 20 µL fluorescein.
 
@@ -73,7 +71,6 @@ PROCEDURE execute_runs(run_list):
 
           ASPIRATE 20 µL from the run’s fluorescein source well
               at 1 mm above the floor and 0.4 × the default aspiration rate
-          WAIT 1 second
           TOUCH TIP in the source well using offset −2 mm, radius 0.8, and speed 20 mm/s
           DISPENSE at the assigned height above the receiving-well floor
               at 0.5 × the default dispense rate
