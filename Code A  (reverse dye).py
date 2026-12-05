@@ -7,8 +7,8 @@ RESERVOIR_MM = 2 # takes liquid from the reservoir floor
 
 # Costar 3370 = Corning 96-well flat bottom. Use the BUILT-IN Opentrons definition.
 # (The custom "costar3370..._200ul" definition sent every well to the same spot.)
-SOURCE_PLATE = "corning_96_wellplate_360ul_flat"     # slot 2, buffer
-RECEIVING_PLATE = "corning_96_wellplate_360ul_flat"  # slot 1, fluorescein
+SOURCE_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"     # slot 2, buffer
+RECEIVING_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"  # slot 1, fluorescein
 RESERVOIR = "4ti0131_12_reservoir_21000ul"
 
 # Run list
