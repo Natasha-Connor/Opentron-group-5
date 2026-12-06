@@ -4,8 +4,8 @@ metadata = {"apiLevel": "2.19"}
 LOW = 5           # low dispense height, mm above the cell-well floor
 HIGH = 6          # high dispense height, mm above the cell-well floor
 CONTACT = 3.0       # tip-contact control dispense height, mm above the cell-well floor
-RESERVOIR_MM = 2  # aspirate from 1.0 mm above the reservoir floor
-PREP_Z = -4         # dispense/blow-out: top(-3) = 4 mm below the well rim
+RESERVOIR_MM = 2  # aspirate from 2.0 mm above the reservoir floor
+PREP_Z = -4         # dispense/blow-out: top(-4) = 4 mm below the well rim
 
 # Labware
 SOURCE_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"     # slot 2, fluorescein
@@ -15,7 +15,7 @@ RESERVOIR = "4ti0131_12_reservoir_21000ul"           # slot 5, A1 fluorescein, A
 # Preparing volumes (uL)
 CELL_BUFFER_UL = 100
 BLANK_BUFFER_UL = 120
-SOURCE_DYE_UL = 200
+SOURCE_DYE_UL = 122.4
 TRANSFER_UL = 20
 
 TRANSFERS_PER_RUN = 3
@@ -172,7 +172,7 @@ def run(protocol):
         p300.blow_out(source[well].top(PREP_Z))
     p300.drop_tip()
 
-# 3) The experiment: runs 1-12 at 4.5 / 5.5 mm, fluorescein source -> clear-buffer cell-plate wells
+# 3) The experiment: runs 1-12 at 5/ 6 mm, fluorescein source -> clear-buffer cell-plate wells
     do_runs(protocol, p20, source, cell, RUNS)
 
 # 4) Tip-contact controls: runs 13-18 at CONTACT height (3.0 mm), Fresh or Reuse per run
