@@ -2,14 +2,16 @@
 siRNA transfection - OT-2, 96-well
 Team X, MRes SSB Opentrons Hackathon 2026. Client: Maria Weinert, Skene lab.
 Pipettes: P300 single (left mount), P20 single (right mount).
+Tubes:    siRNAs chilled on the Temperature Module (slot 7); Lipofectamine,
+          master mix and water at room temperature (slot 8).
 
 WHAT THE ROBOT DOES
-  0. Medium change, column by column (here only if MEDIUM_CHANGE_FIRST).
+  0. Medium change, column by column (only if DO_MEDIUM_CHANGE).
   1. P300: Opti-MEM into each prep well and into the master-mix tube.
   2. P20:  siRNA / scrambled / water into each prep well. Fresh tip each.
   3. P20:  neat Lipofectamine into the master mix. P300 mixes it. Stand.
   4. P300: master mix into each prep well and mix. These are the complexes.
-  5. Incubate. If the medium change was not done in step 0, it happens here.
+  5. Incubate the complexes.
   6. P20:  one drop of complex per well, released above the rim, so the tip
            never touches the cells. One tip per condition.
 
@@ -23,7 +25,7 @@ THE RECIPE (Maria's 12-well protocol, divided by 10)
              onto                                = 100  uL medium
   Every prep well makes SIX wells' worth, whatever the replicate count. That
   is what keeps the siRNA draw (1.2 uL) above the P20's 1 uL floor even at
-  one replicate. The spare is thrown away; see BATCH_NOTE in Part 1.
+  one replicate. The spare is thrown away; see the recipe in Part 1.
 
 HOW THIS FILE IS LAID OUT
   Part 1  Settings      constants, the same for every run
@@ -45,38 +47,42 @@ metadata = {
     "author": "Team X, MRes SSB 2026",
 }
 
-
-# =============================================================================
 # PART 1 - SETTINGS
-# =============================================================================
 # Every constant is one of four kinds:
 #   names    labware, pipettes, slots and positions the robot looks up
-#   heights  mm - where the tip goes. These are the ones that can crash.
-#   volumes  uL - how much
-#   speeds   multipliers on the pipette's default flow rate (0.4 = 40 %)
+#   heights  mm - where the tip goes. 
+#   volumes how much liquid, in µL
+#   speeds   pipette's default flow rate (0.4 = 40 %)
 
-# ---- Names: labware and pipettes ---------------------------------------------
+# Names: labware and pipettes 
 CELL_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
 PREP_PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
 RESERVOIR = "4ti0131_12_reservoir_21000ul"       # used for waste and for medium
 TIPS_20, TIPS_300 = "opentrons_96_tiprack_20ul", "opentrons_96_tiprack_300ul"
-# The tubes sit in an aluminium block (NEST 1.5 mL screwcap tubes) on the
-# Temperature Module, in deck slot TUBE_SLOT.
+
+# Two tube racks. The siRNAs sit in an aluminium block (NEST 1.5 mL screwcap
+# tubes) on the Temperature Module in slot 7, chilled to TEMP_C. Everything
+# else sits in an ordinary rack in slot 8 at room temperature, because
+# Lipofectamine is not meant to be chilled and goes thick when it is.
 TEMP_MODULE = "temperature module gen2"
 TUBE_RACK = "opentrons_24_aluminumblock_nest_1.5ml_screwcap"
 TUBE_SLOT = 7
+RT_RACK = "e14151500starlab_24_tuberack_1500ul"   # room temperature
+RT_SLOT = 8
 
 P300, P300_MOUNT = "p300_single_gen2", "left"
 P20, P20_MOUNT = "p20_single_gen2", "right"
 
-# ---- Names: where each liquid sits -------------------------------------------
-# Tube rack, one job per row:
-#   row A      everything that is not a targeting siRNA
-#   rows B, C  the twelve targeting siRNAs, B1 = siRNA-01
-#   row D      free (so are A5, A6). At 12 siRNAs the master mix reaches about
-#              1040 uL, so the one tube A2 holds it.
-TUBE_LIPO, TUBE_MIX, TUBE_WATER, TUBE_SCRAMBLED = "A1", "A2", "A3", "A4"
-SIRNA_POSITIONS = ["%s%d" % (r, i) for r in "BC" for i in range(1, 7)]
+# Names: where each liquid sits 
+# CHILLED block, slot 7 - siRNA only, the only thing that wants 10 C.
+#   rows A, B  the twelve targeting siRNAs, A1 = siRNA-01
+#   C1         scrambled. Rows C (rest) and D free.
+SIRNA_POSITIONS = ["%s%d" % (r, i) for r in "AB" for i in range(1, 7)]
+TUBE_SCRAMBLED = "C1"
+
+# ROOM-TEMPERATURE rack, slot 8 - lipid, master mix and water. At 12 siRNAs
+# the master mix reaches about 1040 uL, so the one tube A2 holds it.
+TUBE_LIPO, TUBE_MIX, TUBE_WATER = "A1", "A2", "A3"
 
 # Reservoir (slot 5): the media at A1,A2 and OPTIMEM at A11,A12
 GROWTH_CHANNELS, OPTIMEM_CHANNELS = ["A1", "A2"], ["A12", "A11"]
@@ -91,10 +97,9 @@ WASTE_CHANNELS = ["A%d" % i for i in range(1, 7)]
 # (Set FIRST_COLUMN = 2 to leave column 1 empty as an evaporation buffer.)
 FIRST_COLUMN, PREP_FIRST_COLUMN, ROWS_PER_BLOCK = 1, 1, 8
 
-# ---- Heights (mm) -------------------------------------------------------------
+# Heights (mm) 
 # "bottom" heights are up from a well's floor; "top" heights are from its rim
 # (+ above, - below). The first three sit close to a hard surface or to cells:
-# re-measure before changing them.
 REMOVE_Z = 1.0           # above the cell-well floor when removing medium. Also
                          # sets what stays behind: REMOVE_Z x floor area.
 PREP_FLOOR_Z = 0.5       # above the prep-well floor when drawing complexes. No
@@ -111,7 +116,7 @@ TUBE_FLOOR_Z = 1.0       # above a tube's floor. Higher than the plates on
                          # the tip still reaches liquid here with room to spare.
 MIN_Z = 1.0              # lowest aim anywhere else
 SUBMERGE = 2.0           # how far under the liquid surface the tip aims
-DISPENSE_FROM_TOP = -2.0     # just inside the rim, for medium added from above
+DISPENSE_FROM_TOP = -4     # just inside the rim, for medium added from above
 DELIVER_Z_FROM_TOP = 2.0     # above the cell-well rim, where the drop is let go
 RESERVOIR_MIN_DEPTH = 3.0    # least depth left in a reservoir channel
 
@@ -124,26 +129,23 @@ RESERVOIR_MIN_DEPTH = 3.0    # least depth left in a reservoir channel
 # (above that the API refuses the move). Re-check if you add taller labware.
 SAFE_Z = 140.0
 
-# ---- The recipe (uL) ------------------------------------------------------------
+# The recipe (uL) 
 # All fixed. Worked out once from the protocol; nobody types these at the App.
-# 1 part reagent to 50 parts Opti-MEM, on BOTH arms.
+# 1 :50, siRNA/ Lipofectamine : Opti-MEM, on BOTH arms.
 #   per well        0.2 reagent + 10 Opti-MEM = 10.2 arm
-#   x 6 (BATCH)     1.2 reagent + 60 Opti-MEM = 61.2 arm
+#   x 6 (BATCH)     1.2 reagent + 60 Opti-MEM = 61.2 arm -> this is fixed no matter how many repeats there are
 DOSE_UL = 20.0           # drop onto the cells. The P20's maximum - do not raise.
-MEDIUM_UL = 100.0        # medium left on the cells after the change
-REAGENT_PER_ARM = 1.2    # siRNA out of its tube, or neat Lipofectamine
+MEDIUM_UL = 100.0        # medium on the cells when they are dosed
+ARRIVAL_UL = 100.0       # cells are always plated in this volume
+REAGENT_PER_ARM = 1.2    # siRNA out of its tube, or Lipofectamine
 OPTIMEM_PER_ARM = 60.0   # 1.2 : 60 is 1:50
 ARM_UL = 61.2            # one arm = reagent + Opti-MEM
 COMPLEX_UL = 122.4       # one prep well = two arms = six wells' worth
 
-# BATCH_NOTE. The prep well always makes six wells' worth, whatever the
-# replicate count, so the siRNA draw is 1.2 uL at 1 replicate as well as at 4.
-# The spare is discarded: at 3 replicates about half the siRNA in the well is
-# thrown away. That waste is the price of a draw the P20 can measure.
 SPARE_ARMS = 2           # extra arms of lipid mix, so the tube never runs dry
 
 # What you pipette into each tube before the run. Fixed, because the draws are.
-SIRNA_LOAD = 20.0        # into each siRNA / scrambled / water tube. The robot
+SIRNA_LOAD = 20.0        # into each siRNA / scrambled / water tube. The  robot
                          # takes 1.2 uL; the rest gives the tip something to
                          # reach. 20 uL is exactly what the working-solution
                          # step makes (2 uL of 100 uM + 18 uL water).
@@ -158,9 +160,9 @@ SPARE_WELLS = 10         # extra wells' worth of growth medium to pour
 P20_MIN, P20_CAP = 1.0, 19.5
 P300_MIN, P300_CAP = 20.0, 299.5
 
-# ---- Speeds -------------------------------------------------------------------
+# Speeds 
 # Multipliers on the pipette's default flow rate, not uL/s.
-# default 7.56
+# Defaults: P20 7.56 uL/s, P300 ~92.86 uL/s, so 0.4 means different speeds.
 ASPIRATE_RATE = 0.4      # a careful draw
 BULK_RATE = 1.0          # medium: full speed
 GENTLE_RATE = 0.3        # mixing lipid and complexes: speed shears them
@@ -177,30 +179,24 @@ TOUCH_SPEED = 20         # mm/s, a real speed: touching the tip off the wall
 # because every pass through the tip shears them.
 MIX_LIPID, MIX_COMPLEX, MIX_MIN = (2.0, 25), (1.5, 12), 3
 
-# ---- Run options ----------------------------------------------------------------
-MEDIUM_CHANGE_FIRST = True   # False = do the medium change during the incubation
-TEMP_C = 10              # Temperature Module setting. It chills
-                         # the whole block, Lipofectamine included. Not 4 C:
-                         # condensation over a 40 min run, and cold
-                         # Lipofectamine is thicker and harder to pipette.
-SECONDS_PER_EXCHANGE_WELL = 12.0   # ESTIMATE. Time the dry run and replace it.
+# Run options 
+DO_MEDIUM_CHANGE = True   # False = skip the medium change entirely
+TEMP_C = 10              # Chilled block setting. Only the siRNAs sit on it,
+                         # so this is about keeping RNA cold, nothing else.
+                         # Not 4 C: that condenses water onto the block over
+                         # a 40 min run.
 
 
-# =============================================================================
 # PART 2 - QUESTIONS (the form in the Opentrons App before each run)
-# =============================================================================
 # Only the things that genuinely change between runs. Every volume is fixed in
 # Part 1, so nobody can type a number the pipettes cannot do.
 def add_parameters(parameters):
     parameters.add_int(variable_name="n_sirna", display_name="Number of siRNAs",
-                       description="Targeting siRNAs, loaded B1 onward",
+                       description="Targeting siRNAs, loaded A1 onward",
                        default=12, minimum=1, maximum=12)
     parameters.add_int(variable_name="replicates",
                        display_name="Replicate wells per condition",
                        default=3, minimum=1, maximum=3)
-    parameters.add_float(variable_name="arrival_ul",
-                         display_name="Medium cells arrive in (uL)",
-                         default=200.0, minimum=50.0, maximum=350.0, unit="uL")
     parameters.add_int(variable_name="stand_min",
                        display_name="Lipid stand time (min)",
                        default=5, minimum=0, maximum=30, unit="min")
@@ -224,15 +220,11 @@ def run(protocol: protocol_api.ProtocolContext):
     reps = p.replicates
     say = protocol.comment
 
-    # =========================================================================
     # PART 3 - DECK
-    # =========================================================================
-    # Slot layout:  10 -        11 -           12 trash
-    #                7 tubes*    8 -            9 -       * on the Temperature Module
-    #                4 waste     5 reservoir    6 P300 tips
-    #                1 cells     2 prep         3 P20 tips
-    # Waste sits directly above the cells: spent medium travels one slot, with
-    # nothing underneath its path.
+    # Slot layout:  10 -         11 -           12 trash
+    #                7 siRNA*     8 tubes RT     9 -    * chilled, on the module
+    #                4 waste      5 reservoir    6 P300 tips
+    #                1 cells      2 prep         3 P20 tips
     cells = protocol.load_labware(CELL_PLATE, 1)
     prep = protocol.load_labware(PREP_PLATE, 2)
     rack20 = protocol.load_labware(TIPS_20, 3)
@@ -240,8 +232,9 @@ def run(protocol: protocol_api.ProtocolContext):
     reservoir = protocol.load_labware(RESERVOIR, 5)
     rack300 = protocol.load_labware(TIPS_300, 6)
     module = protocol.load_module(TEMP_MODULE, TUBE_SLOT)
-    tubes = module.load_labware(TUBE_RACK)
-    #module.set_temperature(TEMP_C)
+    chilled = module.load_labware(TUBE_RACK)       # siRNAs, at TEMP_C
+    module.set_temperature(TEMP_C)                 # waits until it is cold
+    rt = protocol.load_labware(RT_RACK, RT_SLOT)   # lipid, master mix, water
     p300 = protocol.load_instrument(P300, P300_MOUNT, tip_racks=[rack300])
     p20 = protocol.load_instrument(P20, P20_MOUNT, tip_racks=[rack20])
 
@@ -251,31 +244,32 @@ def run(protocol: protocol_api.ProtocolContext):
     except (AttributeError, IndexError):
         trash_well = None
 
-    def area(w):
-        """Floor area of a well, read from the labware definition."""
+    def area(w):     #works out the floor area of a well
         if getattr(w, "diameter", None):
-            return math.pi * (w.diameter / 2.0) ** 2
-        return w.length * w.width
+            return math.pi * (w.diameter / 2.0) ** 2        # Round well (the plate wells): uses π × radius².
+        return w.length * w.width     # Rectangular well (the reservoir channels): uses length × width.
 
     cells_area = area(cells["A1"])
     prep_area = area(prep["A1"])
     res_area = area(reservoir[GROWTH_CHANNELS[0]])
-    tube_max = tubes["A1"].max_volume
+    tube_max = min(chilled["A1"].max_volume, rt["A1"].max_volume)
 
-    # =========================================================================
     # PART 4 - PLAN
-    # =========================================================================
 
-    # ---- 4a. Conditions ------------------------------------------------------
+    #  4a. Conditions 
+    # `cold` says which rack a condition's tube sits on: True = the chilled
+    # block in slot 7, False = the room-temperature rack in slot 8.
     conditions = [{"name": "siRNA-%02d" % (i + 1), "kind": "sirna",
-                   "source": SIRNA_POSITIONS[i]} for i in range(p.n_sirna)]
-    for use, name, kind, src in [
-            (p.use_scrambled, "scrambled", "sirna", TUBE_SCRAMBLED),
-            (p.use_vehicle, "water vehicle", "vehicle", TUBE_WATER),
-            (p.use_reagent_only, "reagent-only", "reagent_only", None),
-            (p.use_untreated, "untransfected", "untreated", None)]:
+                   "source": SIRNA_POSITIONS[i], "cold": True}
+                  for i in range(p.n_sirna)]
+    for use, name, kind, src, cold in [
+            (p.use_scrambled, "scrambled", "sirna", TUBE_SCRAMBLED, True),
+            (p.use_vehicle, "water vehicle", "vehicle", TUBE_WATER, False),
+            (p.use_reagent_only, "reagent-only", "reagent_only", None, False),
+            (p.use_untreated, "untransfected", "untreated", None, False)]:
         if use:
-            conditions.append({"name": name, "kind": kind, "source": src})
+            conditions.append({"name": name, "kind": kind, "source": src,
+                               "cold": cold})
 
     n_cond = len(conditions)
     dosed = [c for c in conditions if c["kind"] != "untreated"]    # get complex
@@ -283,7 +277,7 @@ def run(protocol: protocol_api.ProtocolContext):
     n_wells, n_dosed_wells = n_cond * reps, len(dosed) * reps
     n_cols, n_rows = len(cells.columns()), len(cells.rows())
 
-    # ---- 4b. Plate map -------------------------------------------------------
+    #  4b. Plate map 
     # Each condition gets: a number, its cell wells ("dests") and a prep well.
     one_per_column = n_cond <= n_cols and reps <= n_rows
     if one_per_column:
@@ -338,7 +332,7 @@ def run(protocol: protocol_api.ProtocolContext):
     # Medium change: REMOVE_Z decides what stays behind; MEDIUM_UL is the final
     # volume; the top-up is the difference.
     residual_ul = round(REMOVE_Z * cells_area, 1)
-    remove_ul = round(max(0.0, p.arrival_ul - residual_ul), 1)
+    remove_ul = round(max(0.0, ARRIVAL_UL - residual_ul), 1)
     topup_ul = round(MEDIUM_UL - residual_ul, 1)
 
     # Totals per liquid. Reagent-only gets Opti-MEM in place of siRNA.
@@ -377,11 +371,13 @@ def run(protocol: protocol_api.ProtocolContext):
     # The robot cannot see liquid. It keeps a running total of what it put in
     # each vessel and aims the tip from that. Keyed by the well itself, not its
     # name, because several labware have a well called "A1".
-    mix_tube, lipo_tube = tubes[TUBE_MIX], tubes[TUBE_LIPO]
+    mix_tube, lipo_tube = rt[TUBE_MIX], rt[TUBE_LIPO]
     for c in sourced:
-        c["src"] = tubes[c["source"]]
+        c["rack"] = chilled if c["cold"] else rt
+        c["slot"] = TUBE_SLOT if c["cold"] else RT_SLOT
+        c["src"] = c["rack"][c["source"]]
 
-    level = {lipo_tube: LIPO_LOAD, tubes[TUBE_WATER]: SIRNA_LOAD, mix_tube: 0.0}
+    level = {lipo_tube: LIPO_LOAD, rt[TUBE_WATER]: SIRNA_LOAD, mix_tube: 0.0}
     level.update({c["src"]: SIRNA_LOAD for c in sourced if c["kind"] == "sirna"})
     level.update({w: growth_load for w in growth_wells})
     level.update({w: optimem_load for w in optimem_wells})
@@ -391,13 +387,12 @@ def run(protocol: protocol_api.ProtocolContext):
     # P300: two per column for the medium change (drain, refill), one for
     #       Opti-MEM, one to mix the master mix, one per dosed condition.
     # P20:  one per source tube, one for Lipofectamine, one per dosed condition.
-    n_tips300 = 2 * len(cols_in_use) + 2 + len(dosed)
+    n_tips300 = (2 * len(cols_in_use) if DO_MEDIUM_CHANGE else 0) + 2 + len(dosed)
     n_tips20 = len(sourced) + 1 + len(dosed)
-    exchange_min = n_wells * SECONDS_PER_EXCHANGE_WELL / 60.0
 
-    # =========================================================================
+    
     # PART 5 - PREFLIGHT: refuse a run that cannot work, before touching cells
-    # =========================================================================
+    # ---- Checks that always apply ----
     checks = [
         # -- Pipette limits --
         (sirna_draw >= P20_MIN,
@@ -417,13 +412,6 @@ def run(protocol: protocol_api.ProtocolContext):
         (min(optimem_in_arm, arm_ul) >= P300_MIN,
          "The P300 would meter %.1f uL, under its %.0f uL minimum. Raise "
          "OPTIMEM_PER_ARM." % (min(optimem_in_arm, arm_ul), P300_MIN)),
-        (topup_ul >= P300_MIN,
-         "Top-up is %.1f uL (REMOVE_Z leaves %.0f uL), under the P300's "
-         "minimum. Lower REMOVE_Z or raise MEDIUM_UL."
-         % (topup_ul, residual_ul)),
-        (remove_ul >= P300_MIN,
-         "Only %.1f uL would be removed per well, under the P300's minimum."
-         % remove_ul),
         # -- Volumes fit their vessels --
         (complex_ul <= prep["A1"].max_volume,
          "A complex is %.1f uL, over the %.0f uL prep well."
@@ -444,38 +432,43 @@ def run(protocol: protocol_api.ProtocolContext):
          "Raise SIRNA_LOAD." % (sirna_draw, SIRNA_LOAD)),
         (max(SIRNA_LOAD, LIPO_LOAD) <= tube_max,
          "A source tube would need more than %.0f uL." % tube_max),
-        (residual_ul < p.arrival_ul,
-         "REMOVE_Z of %.2f mm leaves %.0f uL, but the cells only arrive in "
-         "%.0f uL." % (REMOVE_Z, residual_ul, p.arrival_ul)),
         (MEDIUM_UL + dose_ul <= cells["A1"].max_volume,
-         "%.0f uL after the change plus a %.0f uL dose is over the %.0f uL "
+         "%.0f uL of medium plus a %.0f uL dose is over the %.0f uL "
          "well." % (MEDIUM_UL, dose_ul, cells["A1"].max_volume)),
-        # -- Enough supplies --
-        (topups_available >= n_wells,
-         "Growth medium runs out: the reservoir holds %d top-ups, the run "
-         "needs %d. Use fewer wells or lower MEDIUM_UL."
-         % (topups_available, n_wells)),
-        (waste_total <= len(waste_wells) * min(WASTE_FILL_MAX,
-                                               waste_wells[0].max_volume),
-         "The run sends %.1f mL to waste across %d channel(s) capped at "
-         "%.1f mL each. Add channels to WASTE_CHANNELS."
-         % (waste_total / 1000.0, len(waste_wells),
-            min(WASTE_FILL_MAX, waste_wells[0].max_volume) / 1000.0)),
+        # -- Tips --
         (n_tips300 <= 96, "Need %d P300 tips; one rack holds 96." % n_tips300),
         (n_tips20 <= 96, "Need %d P20 tips; one rack holds 96." % n_tips20),
-        # -- Timing --
-        (MEDIUM_CHANGE_FIRST or exchange_min <= p.incubation_min,
-         "Medium change takes ~%.0f min, longer than the %d min incubation. "
-         "Raise it or set MEDIUM_CHANGE_FIRST = True."
-         % (exchange_min, p.incubation_min)),
     ]
+
+    # ---- Checks that only matter if the robot changes the medium ----
+    if DO_MEDIUM_CHANGE:
+        checks += [
+            (topup_ul >= P300_MIN,
+             "Top-up is %.1f uL (REMOVE_Z leaves %.0f uL), under the P300's "
+             "minimum. Lower REMOVE_Z or raise MEDIUM_UL."
+             % (topup_ul, residual_ul)),
+            (remove_ul >= P300_MIN,
+             "Only %.1f uL would be removed per well, under the P300's minimum."
+             % remove_ul),
+            (residual_ul < ARRIVAL_UL,
+             "REMOVE_Z of %.2f mm leaves %.0f uL, but the cells only arrive in "
+             "%.0f uL." % (REMOVE_Z, residual_ul, ARRIVAL_UL)),
+            (topups_available >= n_wells,
+             "Growth medium runs out: the reservoir holds %d top-ups, the run "
+             "needs %d. Use fewer wells or lower MEDIUM_UL."
+             % (topups_available, n_wells)),
+            (waste_total <= len(waste_wells) * min(WASTE_FILL_MAX,
+                                                   waste_wells[0].max_volume),
+             "The run sends %.1f mL to waste across %d channel(s) capped at "
+             "%.1f mL each. Add channels to WASTE_CHANNELS."
+             % (waste_total / 1000.0, len(waste_wells),
+                min(WASTE_FILL_MAX, waste_wells[0].max_volume) / 1000.0)),
+        ]
     problems = [msg for ok, msg in checks if not ok]
     if problems:
         raise RuntimeError("Configuration problems:\n  - " + "\n  - ".join(problems))
 
-    # =========================================================================
     # PART 6 - BENCH SHEET: what to load where, printed at the start
-    # =========================================================================
     # Every position carries its slot ("S7:A1"). Four labware here have a well
     # called A1, and a bare "A1" is how a reagent ends up in the wrong vessel.
     say("=" * 70)
@@ -483,20 +476,33 @@ def run(protocol: protocol_api.ProtocolContext):
         % (n_cond, reps, n_wells, dose_ul))
     say("RECIPE (fixed): %.1f uL reagent + %.1f uL Opti-MEM per arm (1:50), "
         "%.1f uL complex per prep well." % (sirna_draw, optimem_in_arm, complex_ul))
-    say("LOAD, tube rack slot %d  (row A = controls, B1 = siRNA-01)" % TUBE_SLOT)
-    say("  S%d:%-3s neat Lipofectamine, %.0f uL" % (TUBE_SLOT, TUBE_LIPO, LIPO_LOAD))
+    say("LOAD, CHILLED block slot %d  (on the Temperature Module, %d C)"
+        % (TUBE_SLOT, TEMP_C))
     for c in sourced:
-        say("  S%d:%-3s %s, %.0f uL" % (TUBE_SLOT, c["source"], c["name"], SIRNA_LOAD))
+        if c["cold"]:
+            say("  S%d:%-3s %s, %.0f uL"
+                % (c["slot"], c["source"], c["name"], SIRNA_LOAD))
+    say("LOAD, ROOM-TEMPERATURE rack slot %d  (Lipofectamine is never chilled)"
+        % RT_SLOT)
+    say("  S%d:%-3s neat Lipofectamine, %.0f uL" % (RT_SLOT, TUBE_LIPO, LIPO_LOAD))
+    for c in sourced:
+        if not c["cold"]:
+            say("  S%d:%-3s %s, %.0f uL"
+                % (c["slot"], c["source"], c["name"], SIRNA_LOAD))
     say("  S%d:%-3s LEAVE EMPTY, the robot fills the master mix"
-        % (TUBE_SLOT, TUBE_MIX))
+        % (RT_SLOT, TUBE_MIX))
     say("LOAD, reservoir slot 5")
-    for w in growth_wells:
-        say("  S5:%-4s growth medium, %.0f uL" % (w.well_name, growth_load))
+    if DO_MEDIUM_CHANGE:
+        for w in growth_wells:
+            say("  S5:%-4s growth medium, %.0f uL" % (w.well_name, growth_load))
     for w in optimem_wells:
         say("  S5:%-4s Opti-MEM, %.0f uL" % (w.well_name, optimem_load))
-    say("EMPTY: waste S4 channels %s (%.1f mL total), prep plate S2."
-        % ("/".join(WASTE_CHANNELS[:n_waste_ch]), waste_total / 1000.0))
-    say("       Cells S1 arrive in %.0f uL." % p.arrival_ul)
+    if DO_MEDIUM_CHANGE:
+        say("EMPTY: waste S4 channels %s (%.1f mL total), prep plate S2."
+            % ("/".join(WASTE_CHANNELS[:n_waste_ch]), waste_total / 1000.0))
+    else:
+        say("EMPTY: prep plate S2. No waste reservoir needed.")
+    say("       Cells S1 arrive in %.0f uL." % ARRIVAL_UL)
     say("PLATE MAP, slot 1  (number = condition, . = unused)")
     grid = {w.well_name: c["number"] for c in conditions for w in c["dests"]}
     say("     " + " ".join("%3d" % i for i in range(1, n_cols + 1)))
@@ -508,9 +514,12 @@ def run(protocol: protocol_api.ProtocolContext):
             % (c["number"], c["name"],
                c["prep"].well_name if c["prep"] else "-",
                ", ".join(w.well_name for w in c["dests"])))
-    say("Medium change: remove %.0f uL, REMOVE_Z leaves ~%.0f uL, top up %.1f uL "
-        "-> %.0f uL per well. Column by column."
-        % (remove_ul, residual_ul, topup_ul, MEDIUM_UL))
+    if DO_MEDIUM_CHANGE:
+        say("Medium change: remove %.0f uL, REMOVE_Z leaves ~%.0f uL, top up %.1f uL "
+            "-> %.0f uL per well. Column by column."
+            % (remove_ul, residual_ul, topup_ul, MEDIUM_UL))
+    else:
+        say("No medium change. Cells must already be in %.0f uL." % MEDIUM_UL)
     say("Master mix: %.1f uL total, %.2f uL neat Lipofectamine."
         % (mix_total, reagent_neat))
     say("siRNA draw %.2f uL per tube. Dose %.1f uL as ONE drop at rate %.2f."
@@ -518,9 +527,7 @@ def run(protocol: protocol_api.ProtocolContext):
     say("Tips: %d P20, %d P300." % (n_tips20, n_tips300))
     say("=" * 70)
 
-    # =========================================================================
     # PART 7 - HELPERS: how each kind of action is done
-    # =========================================================================
 
     # ---- Travel ---------------------------------------------------------------
     # `at` remembers which labware each pipette is over. Moving to a different
@@ -674,12 +681,10 @@ def run(protocol: protocol_api.ProtocolContext):
                 bulk(p300, w, topup_ul, growth_wells)
             done(p300)
 
-    # =========================================================================
     # PART 8 - RUN: the only part that moves the robot
-    # =========================================================================
 
     # ---- 0. Medium change first (optional) -------------------------------------
-    if MEDIUM_CHANGE_FIRST:
+    if DO_MEDIUM_CHANGE:
         say(">> 0. Medium change, column by column")
         change_medium()
 
@@ -733,13 +738,9 @@ def run(protocol: protocol_api.ProtocolContext):
         mix_well(p300, c["prep"], prep_z, pre_complex=False)
         done(p300)
 
-    # ---- 5. Incubation (with the medium change inside it, if not done yet) ------
-    if MEDIUM_CHANGE_FIRST:
-        wait(p.incubation_min)
-    else:
-        say(">> 5. Incubation, with the medium change inside it")
-        change_medium()
-        wait(max(0.0, p.incubation_min - exchange_min))
+    # ---- 5. Incubation -------------------------------------------------------------
+    say(">> 5. Incubating complexes, %d min" % p.incubation_min)
+    wait(p.incubation_min)
 
     # ---- 6. Delivery: one draw from the prep floor, one drop above the rim ------
     say(">> 6. Delivering %.1f uL to %d well(s), one drop each"
@@ -751,5 +752,7 @@ def run(protocol: protocol_api.ProtocolContext):
             p20.dispense(dose_ul, w.top(DELIVER_Z_FROM_TOP), rate=DISPENSE_RATE)
             p20.blow_out(w.top(DELIVER_Z_FROM_TOP))
         done(p20)
+    module.deactivate()      # stop cooling; the run is over
     say("DONE: %d wells exchanged, %d dosed, %d untransfected."
-        % (n_wells, n_dosed_wells, n_wells - n_dosed_wells))
+        % (n_wells if DO_MEDIUM_CHANGE else 0, n_dosed_wells,
+           n_wells - n_dosed_wells))
