@@ -1,4 +1,4 @@
-"""
+""" 
 siRNA transfection - OT-2, 96-well
 Team X, MRes SSB Opentrons Hackathon 2026. Client: Maria Weinert, Skene lab.
 Pipettes: P300 single (left mount), P20 single (right mount).
