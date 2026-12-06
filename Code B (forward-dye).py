@@ -18,38 +18,40 @@ BLANK_BUFFER_UL = 120
 SOURCE_DYE_UL = 200
 TRANSFER_UL = 20
 
+TRANSFERS_PER_RUN = 3
+
 # Design: 3 heights x 2 tip policies x 3 replicate runs = 18 runs.
-# Every run = 4 separate 20 uL transfers of fluorescein from its own source well
-# into 4 buffer cell-plate wells (dispense positions 1-4).
+# Every run = 3 separate 20 uL transfers of fluorescein from its own source well
+# into 3 buffer cell-plate wells (dispense positions 1-3).
 # (run_id, source_well_plate, cell_well_plate, height_mm, tip_policy)
 
-# Main runs ( 5 mm and 6 mm): 12 runs, 48 cell-plate wells (A1-F8)
+# Main runs ( 5 mm and 6 mm): 12 runs, 36 cell-plate wells (A1-F7; columns 4 and 8 left empty)
 RUNS = [
-    ( 1, "A1", ["A1", "A2", "A3", "A4"], LOW , "Fresh"),    # row A: LOW
-    ( 2, "A2", ["A5", "A6", "A7", "A8"], LOW , "Reuse"),
-    ( 3, "B1", ["B1", "B2", "B3", "B4"], HIGH, "Fresh"),    # row B: HIGH
-    ( 4, "B2", ["B5", "B6", "B7", "B8"], HIGH, "Reuse"),
-    ( 5, "C1", ["C1", "C2", "C3", "C4"], LOW , "Fresh"),    # row C: LOW
-    ( 6, "C2", ["C5", "C6", "C7", "C8"], LOW , "Reuse"),
-    ( 7, "D1", ["D1", "D2", "D3", "D4"], HIGH, "Fresh"),    # row D: HIGH
-    ( 8, "D2", ["D5", "D6", "D7", "D8"], HIGH, "Reuse"),
-    ( 9, "E1", ["E1", "E2", "E3", "E4"], LOW , "Fresh"),    # row E: LOW
-    (10, "E2", ["E5", "E6", "E7", "E8"], LOW , "Reuse"),
-    (11, "F1", ["F1", "F2", "F3", "F4"], HIGH, "Fresh"),    # row F: HIGH
-    (12, "F2", ["F5", "F6", "F7", "F8"], HIGH, "Reuse"),
+    ( 1, "A1", ["A1", "A2", "A3"], LOW , "Fresh"),    # row A: LOW
+    ( 2, "A2", ["A5", "A6", "A7"], LOW , "Reuse"),
+    ( 3, "B1", ["B1", "B2", "B3"], HIGH, "Fresh"),    # row B: HIGH
+    ( 4, "B2", ["B5", "B6", "B7"], HIGH, "Reuse"),
+    ( 5, "C1", ["C1", "C2", "C3"], LOW , "Fresh"),    # row C: LOW
+    ( 6, "C2", ["C5", "C6", "C7"], LOW , "Reuse"),
+    ( 7, "D1", ["D1", "D2", "D3"], HIGH, "Fresh"),    # row D: HIGH
+    ( 8, "D2", ["D5", "D6", "D7"], HIGH, "Reuse"),
+    ( 9, "E1", ["E1", "E2", "E3"], LOW , "Fresh"),    # row E: LOW
+    (10, "E2", ["E5", "E6", "E7"], LOW , "Reuse"),
+    (11, "F1", ["F1", "F2", "F3"], HIGH, "Fresh"),    # row F: HIGH
+    (12, "F2", ["F5", "F6", "F7"], HIGH, "Reuse"),
 ]
 
 # Tip-contact control runs (3.0 mm), kept separate from the main runs and run after them.
-# 6 runs, 24 cell-plate wells (A9-D12 + G1-G8).
-# Fresh: new P20 tip for every transfer. Reuse: one P20 tip for all four transfers, then discard.
+# 6 runs, 18 cell-plate wells (A9-D11 + G1-G3, G5-G7; column 12, G4 and G8 left empty).
+# Fresh: new P20 tip for every transfer. Reuse: one P20 tip for all three transfers, then discard.
 # (run_id, source_well_plate, cell_well_plate, height_mm, tip_policy)
 CONTROL_RUNS = [
-    (13, "A3", ["A9", "A10", "A11", "A12"], CONTACT, "Fresh"),
-    (14, "B3", ["B9", "B10", "B11", "B12"], CONTACT, "Reuse"),
-    (15, "C3", ["C9", "C10", "C11", "C12"], CONTACT, "Fresh"),
-    (16, "D3", ["D9", "D10", "D11", "D12"], CONTACT, "Reuse"),
-    (17, "E3", ["G1", "G2", "G3", "G4"],    CONTACT, "Fresh"),
-    (18, "F3", ["G5", "G6", "G7", "G8"],    CONTACT, "Reuse"),
+    (13, "A3", ["A9", "A10", "A11"], CONTACT, "Fresh"),
+    (14, "B3", ["B9", "B10", "B11"], CONTACT, "Reuse"),
+    (15, "C3", ["C9", "C10", "C11"], CONTACT, "Fresh"),
+    (16, "D3", ["D9", "D10", "D11"], CONTACT, "Reuse"),
+    (17, "E3", ["G1", "G2", "G3"],   CONTACT, "Fresh"),
+    (18, "F3", ["G5", "G6", "G7"],   CONTACT, "Reuse"),
 ]
 
 BLANKS = ["E9", "E10", "E11", "E12"]   # negative control, buffer only (120 uL)
@@ -59,7 +61,7 @@ RESERVED_REFERENCES = ["F9", "F10", "F11", "F12",
 
 # Expected design counts (checked at the start of run())
 EXPECTED_RUNS = 18
-EXPECTED_EXPERIMENTAL_WELLS = 72       # 18 runs x 4 transfers
+EXPECTED_EXPERIMENTAL_WELLS = EXPECTED_RUNS * TRANSFERS_PER_RUN   # 18 runs x 3 transfers = 54
 EXPECTED_BLANKS = 4
 EXPECTED_REFERENCES = 8
 EXPECTED_RUNS_PER_COMBO = 3            # per height x tip policy
@@ -84,7 +86,7 @@ def do_runs(protocol, pip, source, cell, runs):
         protocol.comment(f"Run {run_id}: {src} -> {', '.join(wells)} "
                          f"at {height} mm, tips: {tips}")
         if tips == "Reuse":
-            pip.pick_up_tip()                 # Reuse: one tip for all four transfers
+            pip.pick_up_tip()                 # Reuse: one tip for all three transfers
         for well in wells:
             if tips == "Fresh":
                 pip.pick_up_tip()             # Fresh: new tip for every transfer
@@ -93,7 +95,7 @@ def do_runs(protocol, pip, source, cell, runs):
             if tips == "Fresh":
                 pip.drop_tip()                # Fresh: bin the tip after each transfer
         if tips == "Reuse":
-            pip.drop_tip()                    # Reuse: bin the tip after the fourth transfer
+            pip.drop_tip()                    # Reuse: bin the tip after the third transfer
 
 
 def run(protocol):
@@ -125,15 +127,15 @@ def run(protocol):
     if src_duplicates:
         raise RuntimeError(f"Source wells assigned more than once: {src_duplicates}")
 
-# Design checks: 18 runs numbered 1-18, 4 wells per run, 72 experimental wells,
+# Design checks: 18 runs numbered 1-18, 3 wells per run, 54 experimental wells,
 # 4 blanks, 8 references, 3 runs for every height x tip policy combination.
     all_runs = RUNS + CONTROL_RUNS
     run_ids = [r[0] for r in all_runs]
     if run_ids != list(range(1, EXPECTED_RUNS + 1)):
         raise RuntimeError(f"Runs must be numbered 1-{EXPECTED_RUNS} in order, got {run_ids}")
-    bad_runs = [r[0] for r in all_runs if len(r[2]) != 4]
+    bad_runs = [r[0] for r in all_runs if len(r[2]) != TRANSFERS_PER_RUN]
     if bad_runs:
-        raise RuntimeError(f"Runs without exactly 4 receiving wells: {bad_runs}")
+        raise RuntimeError(f"Runs without exactly {TRANSFERS_PER_RUN} receiving wells: {bad_runs}")
     experimental_wells = main_wells + control_wells
     if len(experimental_wells) != EXPECTED_EXPERIMENTAL_WELLS:
         raise RuntimeError(f"Expected {EXPECTED_EXPERIMENTAL_WELLS} experimental wells, "
@@ -151,8 +153,8 @@ def run(protocol):
                                    f"{EXPECTED_RUNS_PER_COMBO} runs, got {n}")
 
 # 1) Clear buffer into the CELL plate (slot 1), one P300 tip
-    buffer_fill = [(w, CELL_BUFFER_UL) for w in main_wells]                # 48 wells, A1-F8
-    buffer_fill += [(w, CELL_BUFFER_UL) for w in control_wells]            # 24 wells, A9-D12 + G1-G8
+    buffer_fill = [(w, CELL_BUFFER_UL) for w in main_wells]                # 36 wells, A1-F7
+    buffer_fill += [(w, CELL_BUFFER_UL) for w in control_wells]            # 18 wells, A9-D11 + G1-G7
     buffer_fill += [(w, BLANK_BUFFER_UL) for w in BLANKS]                  # 4 wells, E9-E12 blanks
     p300.pick_up_tip()
     for well, vol in buffer_fill:
