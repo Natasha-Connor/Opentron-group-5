@@ -2,7 +2,7 @@ metadata = {"apiLevel": "2.19"}
 
 # Heights in mm above the well floor.
 CONTACT = 3.0
-LOW = 5
+LOW = 5 
 RESERVOIR_MM = 1
 
 PLATE = "costar3370flatbottomtransparent_96_wellplate_200ul"
