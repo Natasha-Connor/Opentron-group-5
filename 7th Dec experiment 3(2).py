@@ -65,7 +65,7 @@ def run(protocol: protocol_api.ProtocolContext):
         tip_racks=[tiprack_300])
   
     dye = reservoir["A1"]
-    pbs = reservoir["A2"]
+    pbs = reservoir["A7"]
     test_wells = plate_test.columns()
     def pre_wet():     
         p20.aspirate(5, dye.bottom(1.5), rate=0.5) 
